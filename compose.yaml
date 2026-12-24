@@ -1,0 +1,83 @@
+name: agentos-w1
+
+services:
+  postgres:
+    image: postgres:17@sha256:3b0cda93be7c8dba2ed484d19393d93845dc3dafb88973e248ba8e6d99d784e1
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set}
+      AGENTOS_APP_PASSWORD: ${AGENTOS_APP_PASSWORD:?AGENTOS_APP_PASSWORD must be set}
+      AGENTOS_WORKER_PASSWORD: ${AGENTOS_WORKER_PASSWORD:?AGENTOS_WORKER_PASSWORD must be set}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:${AGENTOS_PG_PORT:-5432}:5432"
+    volumes:
+      - agentos_w1_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  migrate:
+    build:
+      context: ./backend
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AGENTOS_DATABASE_ADMIN_URL: postgresql+psycopg://${POSTGRES_USER:?POSTGRES_USER must be set}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set}
+    command: ["alembic", "upgrade", "head"]
+
+  api:
+    build:
+      context: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      AGENTOS_DATABASE_APP_URL: postgresql+psycopg://agentos_app:${AGENTOS_APP_PASSWORD:?AGENTOS_APP_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set}
+      AGENTOS_SNAPSHOT_PATH: /app/data/public/fastapi-releases.json
+      AGENTOS_PLAN_PATH: /app/docs/plan.json
+      AGENTOS_TOKEN_TTL_HOURS: ${AGENTOS_TOKEN_TTL_HOURS:-24}
+      AGENTOS_ARTIFACT_STORAGE_DIR: /app/var/artifacts
+      AGENTOS_ARTIFACT_MAX_BYTES: ${AGENTOS_ARTIFACT_MAX_BYTES:-10485760}
+      AGENTOS_TOOL_MAX_OUTPUT_BYTES: ${AGENTOS_TOOL_MAX_OUTPUT_BYTES:-4096}
+    ports:
+      - "127.0.0.1:${AGENTOS_API_PORT:-8000}:8000"
+    volumes:
+      - ./data/public/fastapi-releases.json:/app/data/public/fastapi-releases.json:ro
+      - ./docs/plan.json:/app/docs/plan.json:ro
+      - agentos_w1_artifacts:/app/var/artifacts
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  worker:
+    build:
+      context: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      AGENTOS_DATABASE_WORKER_URL: postgresql+psycopg://agentos_worker:${AGENTOS_WORKER_PASSWORD:?AGENTOS_WORKER_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set}
+      AGENTOS_SNAPSHOT_PATH: /app/data/public/fastapi-releases.json
+      AGENTOS_PLAN_PATH: /app/docs/plan.json
+      AGENTOS_WORKER_LEASE_SECONDS: ${AGENTOS_WORKER_LEASE_SECONDS:-10}
+      AGENTOS_WORKER_HEARTBEAT_INTERVAL_SECONDS: ${AGENTOS_WORKER_HEARTBEAT_INTERVAL_SECONDS:-3.0}
+      AGENTOS_WORKER_POLL_INTERVAL_SECONDS: ${AGENTOS_WORKER_POLL_INTERVAL_SECONDS:-0.1}
+    volumes:
+      - ./data/public/fastapi-releases.json:/app/data/public/fastapi-releases.json:ro
+      - ./docs/plan.json:/app/docs/plan.json:ro
+    command: ["python", "-X", "utf8", "-B", "-m", "app.core.worker"]
+
+volumes:
+  agentos_w1_pgdata:
+  agentos_w1_artifacts:

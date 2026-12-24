@@ -4,6 +4,86 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-25 · W1.1–W1.5, W2.1–W2.5, W3.1–W3.2 · Rà lại trên DB dùng một lần
+
+- Lưu mã GĐ1–3 đang có trên máy cùng các sửa đổi sau kiểm tra. Mốc nền trước đó là a4be32c, chỉ có GĐ0. Các mục ngày 24/12 bên dưới là lịch sử tự báo cáo. Rút kết luận đủ nguồn thật đối với R02, T08, A10. Không dùng số 32/32 cũ để duyệt.
+- Sửa đồng bộ R04, phiên bản DB, kiểm checkpoint, hủy khi mất nguồn, hiệu lực membership, SSE, giới hạn byte và giao dịch ghi audit. Thay runner W2 trùng bằng lệnh tương thích. Dùng migration 0004 bảo toàn biên nhận. Xem [cách chạy và lùi](docs/GD1-3.md).
+- Đã chạy `python -X utf8 -B tools/w3_pipeline.py --pg-port 56191 --api-port 56192` trên bản làm việc. Lần đầu 18 qua, 1 lỗi tải lại ORM và 3 thiếu nguồn. Sau sửa và bổ sung kiểm tra, 25/28 qua, 3 BLOCKED_DATA, mã thoát 1. Lượt giới hạn T07, T09, A09 trả 1 dù 3/3 được chọn qua. Đã kiểm Ruff, mypy, 5 ID trực tuyến bằng tools/releases.py online và 7.269 đơn kỹ thuật bằng tools/d02.py cùng tools/d02_sql.py.
+- Tách thông tin đăng nhập khỏi .env.example và dùng một bộ tài khoản kỹ thuật cho API và CLI trong DB riêng. Tiếp tục chạy lại trên commit sạch. Chưa duyệt nguồn I, chưa nghiệm thu hay chuyển sang GĐ4.
+
+## 2026-12-24 · W3.1–W3.2, T07–T09, A09, A10 · Hoàn tất triển khai Giai đoạn 3 (chờ rà độc lập)
+
+Triển khai trọn vẹn Giai đoạn 3 (`W3.1`, `W3.2`) trên nền GĐ1–GĐ2 (HEAD cơ sở [a4be32c](https://github.com/thangnm1-tm/AgentOS/commit/a4be32cc0173035f2fb4ad18ad23401e3eed1e6c)). Không chạm phạm vi `W3.3–W3.5`, `W4+`, không dùng mock, stub, dữ liệu giả, đệm byte hay `pilot/*`, không in/lưu text đánh giá hay mã đơn Olist gốc, và không có mật khẩu cứng trong mã nguồn hay log bằng chứng. Trạng thái hiện tại: **REVIEW** (chạy cục bộ `local_execution`, không gắn nhãn CI từ xa, chưa điền tên người rà và chưa ghi PASS).
+
+- **W3.1 (Tiếp nhận tệp bất biến & cách ly quyền — T07):**
+  - `backend/alembic/versions/0003_w3_artifacts_tools.py` (`down_revision = "0002_w2_runtime"`): tạo `artifacts` (`UNIQUE(workspace_id, id)`, FK ghép `memberships`) và `tool_audit_logs` (`BIGSERIAL`, FK ghép `memberships`, `turns`, `artifacts`), bật `ENABLE` + `FORCE ROW LEVEL SECURITY` với policy `FOR ALL TO agentos_app`, cấp riêng `SELECT/INSERT` cho `agentos_app` (không có `UPDATE`/`DELETE`), không cấp quyền mới cho `agentos_worker`.
+  - `backend/app/db/models.py`, `backend/app/config.py` (mặc định kho artifact ngoài repo, cấm đường dẫn trong `REPO_ROOT`, `artifact_max_bytes`, `tool_max_output_bytes`, `policy_version`), `backend/app/core/errors.py`.
+  - `backend/app/core/artifact_service.py`: stream chunk 64 KB vào `.tmp/`, băm SHA-256 tại chỗ, kiểm MIME (`application/json`, `text/csv`, `text/plain`, `text/markdown`), lọc path traversal, ngắt và xóa tạm ngay khi vượt `artifact_max_bytes` (`413`, 0 tệp mồ côi), thay nguyên tử + `chmod 0o444` (POSIX), dọn blob qua `db.info` khi transaction rollback, đối chiếu SHA-256 bằng `hmac.compare_digest` khi đọc.
+  - `backend/app/api/artifacts.py` (`POST`, `GET`, `GET .../download` dùng `request.stream()`, không lộ `storage_relpath`, header `X-Artifact-SHA256`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`), `backend/Dockerfile` (`/app/var/artifacts` thuộc `appuser` UID `10001`), `compose.yaml` (volume `agentos_w1_artifacts`).
+- **W3.2 (Danh mục công cụ, chính sách mặc định chặn & cắt UTF-8 — T08, T09, A09, A10):**
+  - `backend/app/policy/engine.py`: `POLICY_VERSION = "w3.2-default-deny-v1"`, mặc định chặn toàn bộ ngoại trừ `public_release_lookup` và `artifact_read_text` (`read_only`, `creates_approval=False`).
+  - `backend/app/tools/builtin/read_tools.py`: schema Pydantic `strict=True, extra="forbid"`, bộ đếm điểm vào handler an toàn luồng, bọc dữ liệu đọc là `untrusted_data: true`, `privilege_escalation_allowed: false`.
+  - `backend/app/tools/registry.py`: `truncate_utf8_bytes` lùi qua byte nối tiếp `0x80 <= b < 0xC0` kèm marker `\n...[TRUNCATED]`, lưu spillover bất biến khi vượt ngưỡng (bỏ qua an toàn cho vai trò `reader` để giữ nguyên RBAC ghi), ghi `tool_audit_logs` trước khi ném `403`/`422`, không lưu đầu vào/nội dung thô trong `metadata_json`.
+  - `backend/app/api/tools.py` (`GET /tools`, `POST /tools/invoke`, `GET /tools/audit`) và gắn router/error handlers vào `backend/app/main.py`.
+- **Kiểm thử thật & pipeline GĐ3:** `backend/tests/conftest.py`, `backend/tests/integration/test_w3_1_artifacts.py`, `backend/tests/integration/test_w3_2_tools_policy.py`, `tools/w3_pipeline.py` (tách project Compose riêng, tạm dừng/bật lại worker trong `pytest`, roundtrip DB trống `0001–0003`, quét rò mật khẩu trên toàn bộ log JSON).
+
+### Phép kiểm đã chạy
+
+- `python -X utf8 -B tools/w3_pipeline.py` (Docker Desktop + PostgreSQL 17, 4 dịch vụ Compose mới, mật khẩu động) → **exit `0`**, `checks_ok: true`, `missing_source_blocked: true`, `olist_source_verified: true`, `snapshot_unchanged: true`, **`EVIDENCE_SECRET_LEAK=false`** (14 JSON), `COMPOSE_DOWN_EXIT=0`, **14/14 bước đạt điều kiện**, **32/32 pytest passed, 0 failed, 0 errors, 0 skipped** (`94.702s`), `ruff format --check`, `ruff check`, `mypy app/` (38 tệp).
+- Schema PG17 ở `0003_w3_artifacts_tools`: **13** bảng (`tables_base=1`), **8** bảng bật `FORCE RLS`, `w2_w3_public_policies=[]`; xác minh runtime `agentos_app` bị chặn `UPDATE`/`DELETE` và `agentos_worker` bị chặn `SELECT` trên `artifacts` và `tool_audit_logs`.
+- Chi tiết ca biên `T09` (`docs/D02.md`, 8.353 B, tiếng Việt UTF-8): ngưỡng `512` B (`budget=497`) rơi vào byte ASCII `0x73`; ngưỡng thực nhỏ nhất `>= 512` cắt ngang ký tự đa byte là **`616` B** (`budget=601`, byte nối tiếp `0xb4`) — xác nhận `crossed_multibyte_boundary=true`, UTF-8 hợp lệ, spillover tải lại khớp từng byte.
+- Bằng chứng cục bộ mới nhất (ngoài Git): `%LOCALAPPDATA%\AgentOS\evidence\G3-20261224T160648Z\summary.json` (giữ nguyên các lần chạy cũ gồm `G3-20261224T160359Z` lỗi gọi `tools/check.py` trên bản sao thiếu `outputs/*.xlsx`, đã sửa chạy chỉ đọc trên `repo_root`).
+
+### Lưu ý kỹ thuật & bước tiếp
+
+- Ghi nhận trung thực: 3 policy đóng băng từ `0001_w1_core.py` (`sessions`, `messages`, `idempotency_requests`) vẫn mang scope `public` (không ảnh hưởng `agentos_worker` vì role này không có grant trên 3 bảng đó); không sửa `0001`.
+- Đã cập nhật Excel tiến độ cho GĐ3 (`W3.1`, `W3.2` = `Đã làm` / `REVIEW`; `T07–T09`, `A09`, `A10` = `REVIEW`). Chờ người rà độc lập đối chiếu chứng cứ. Bước tiếp theo: GĐ4 (`W5.1–W5.4`: kết nối LLM/Ollama thật, adapter phản hồi, tool calling và quản lý ngữ cảnh).
+
+## 2026-12-24 · W2.1–W2.5, R03, R04, R09, R10 · Hoàn tất triển khai Giai đoạn 2 (chờ rà độc lập)
+
+Triển khai trọn vẹn Giai đoạn 2 trên nền GĐ1 (HEAD cơ sở [a4be32c](https://github.com/thangnm1-tm/AgentOS/commit/a4be32cc0173035f2fb4ad18ad23401e3eed1e6c)). Không chạm phạm vi W3+, không dùng mock, stub, dữ liệu giả, `pilot/*`, và không có mật khẩu cứng trong mã nguồn hay log bằng chứng. Trạng thái hiện tại: **REVIEW** (chạy cục bộ `local_execution`, không gắn nhãn CI từ xa, chưa điền tên người rà và chưa ghi PASS).
+
+- **W2.1 (State machine & event atomic — R10):** `backend/alembic/versions/0002_w2_runtime.py` (`turns` mở rộng 13 cột runtime, `turn_step_results`, `turn_events`, `FORCE RLS`, role-scoped policy tách `agentos_app` và `agentos_worker`), `backend/app/db/models.py`, `backend/app/core/state_machine.py` (cập nhật `status`/`revision` nguyên tử và ghi `turn_events` cùng giao dịch, chặn cạnh ngoài bảng luật và chuyển ra khỏi trạng thái terminal).
+- **W2.2 (Worker, lease, heartbeat & fencing — R03, R04):** `docker/postgres/init-roles.sh` (LF, thêm role ít quyền `agentos_worker` động), `compose.yaml` (đủ 4 dịch vụ: `postgres`, `migrate`, `api`, `worker`), `backend/app/db/session.py` (`WorkerSessionLocal`), `backend/app/core/worker.py` (`FOR UPDATE SKIP LOCKED`, giao dịch ngắn không giữ khóa xuyên I/O, heartbeat gia hạn có điều kiện, kiểm tra `lease_owner`/`lease_epoch`/`clock_timestamp()` dưới row lock trước mỗi lần ghi).
+- **W2.3 (Checkpoint & resume 2 bước):** Lưu `turn_step_results` (`result_id`, `result_digest`, `source_id`) và `checkpoint_json` an toàn giữa `fetch_release_metadata` → `render_technical_report`; kiểm thử dừng sau commit bước 1 (`os._exit(92)`) tái dùng `result_id` với đúng 1 lượt đọc nguồn và dừng trước commit (`os._exit(91)`) không để lại dữ liệu dở.
+- **W2.4 (SSE nối lại theo cursor — R09):** `GET /api/v1/workspaces/{workspace_id}/turns/{turn_id}/events` ưu tiên header `Last-Event-ID`, kiểm tra ACL/RLS trước khi mở stream (`404`, 0 byte SSE rò) và ở mỗi vòng poll, tách event đã commit (`committed: true`) khỏi `heartbeat` (`committed: false`), đóng luồng sạch ở trạng thái terminal.
+- **W2.5 (Hủy hợp tác, mất worker & phục hồi):** `POST /api/v1/workspaces/{workspace_id}/turns/{turn_id}/cancel` (`200` khi `queued`/đã hủy, `202` đặt `cancel_requested` khi `running`, `409 TURN_ALREADY_FINALIZED` sau commit); worker kiểm tra `cancel_requested` dưới khóa trước mỗi commit và phục hồi lượt crash ở bước 2 tái dùng `result_id`. Cập nhật CLI (`turn cancel`, `turn create --wait`, `turn get` hiển thị `revision` và `cancel_requested`).
+- **Pipeline & hồi quy:** `tools/w2_pipeline.py` (bản sao sạch, chặn thiếu nguồn `exit 2`, roundtrip DB trống `0001+0002` kiểm 11 bảng / 6 `FORCE RLS` / 3 FK `memberships` / quyền tối thiểu hai role, kiểm end-to-end 4 dịch vụ Compose, redact toàn bộ `command`/`stdout`/`stderr`, đối chiếu hash snapshot trước/sau). Cập nhật `test_w1_3_turns_idempotency.py`, `test_w1_4_cli.py` chạy với `WorkerProcess` thật.
+
+### Phép kiểm đã chạy
+
+- Đã dọn 3 chi tiết audit cuối của Phần 1: xóa script cũ `tools/w1_pipeline.py` (gỡ khỏi `RUFF_TARGETS` trong `tools/w2_pipeline.py`), bỏ cạnh chưa dùng `("running", "queued")` khỏi `state_machine.py` (cả 6/6 cạnh còn lại đều có bằng chứng thực), và nâng cấp `test_w2_5_cancel_recovery.py` dùng **2 session riêng** cùng kiểm chứng thật `queued → cancelled` và `running → failed` (`MAX_ATTEMPTS_EXCEEDED` tự nhiên sau 3 lần crash).
+- `python -X utf8 -B tools/w2_pipeline.py --check-compose-stack` (stack 4 dịch vụ build mới từ volume trống với mật khẩu động cho 3 role; đã `docker compose -f compose.yaml down`) → **exit `0`**, `checks_ok: true`, `missing_source_blocked: true`, `snapshot_unchanged: true`, **`EVIDENCE_SECRET_LEAK=false`**, **13/13 bước đạt điều kiện**, **27/27 pytest passed, 0 failed, 0 errors, 0 skipped**, `ruff format --check` (47 tệp), `ruff check`, `mypy` (32 tệp nguồn).
+- Lịch sử các lần chạy trước được giữ nguyên: `G2-20261224T150651Z` (exit `1`, 23/27 do Compose `worker` tranh lượt với host `pytest`, đã sửa) và `G2-20261224T150952Z` (exit `0`, 27/27 pass).
+- Bằng chứng cục bộ mới nhất (ngoài Git): `%LOCALAPPDATA%\AgentOS\evidence\G2-20261224T154022Z\summary.json`.
+
+### Còn thiếu & bước tiếp
+
+- Đã cập nhật Excel tiến độ cho cả GĐ1 (`W1.1–W1.5`, `R01–R02`) và GĐ2 (`W2.1–W2.5`, `R03`, `R04`, `R09`, `R10`) ở trạng thái `Đã làm` / `REVIEW`. Cần người rà độc lập đối chiếu chứng cứ và commit mốc GĐ1+GĐ2. Bước tiếp theo: GĐ3 (`W3.1–W3.2`: tiếp nhận tệp & cách ly quyền, danh mục công cụ và chính sách).
+
+## 2026-12-24 · W1.1–W1.5, R01, R02 · Hoàn tất & gia cố sau audit Giai đoạn 1 (chờ rà độc lập)
+
+Triển khai và gia cố trọn vẹn Giai đoạn 1 trên nền [a4be32c](https://github.com/thangnm1-tm/AgentOS/commit/a4be32cc0173035f2fb4ad18ad23401e3eed1e6c) (mốc lùi trước giai đoạn `a4be32c`). Không chạm phạm vi W2+, không dùng mock, stub, dữ liệu giả, `pilot/*`, và **không có mật khẩu cứng trong mã nguồn hay log bằng chứng**. Trạng thái hiện tại: **REVIEW** (chạy cục bộ `local_execution`, không gắn nhãn CI từ xa, chưa điền tên người rà và chưa ghi PASS).
+
+- **W1.1 (Compose đủ 3 dịch vụ & sức khỏe):** `compose.yaml` (`postgres:17`, `migrate`, `api` non-root `appuser` chỉ dùng role `agentos_app`), `backend/Dockerfile`, `docker/postgres/init-roles.sh` (LF, nhận `AGENTOS_APP_PASSWORD` động từ env), `.env.example`, `backend/pyproject.toml` + `uv.lock`. Đã bỏ toàn bộ mật khẩu mặc định khỏi `backend/app/config.py`, `backend/tests/`, `tests/e2e/` và `tools/w1_pipeline.py`.
+- **W1.2 (Danh tính, phiên, FK thành viên & RLS):** `backend/alembic/versions/0001_w1_core.py` và `backend/app/db/models.py` (8 bảng, thêm 3 FK ghép `(workspace_id, identity_id) → memberships`, `ENABLE` + `FORCE ROW LEVEL SECURITY`), `backend/app/db/{session,bootstrap}.py` (`set_config(..., true)` cục bộ theo transaction chống rò pool).
+- **Tách lớp miền khỏi HTTP Adapter (`AGENTS.md §4`):** `backend/app/core/{errors,auth_service,session_service,turn_service,releases,security,idempotency}.py` (`auth_service` chống timing-attack bằng scrypt giả; `api/{auth,sessions,turns}.py` chỉ là thin adapter).
+- **W1.3 (Idempotency siết chặt — R01, R02):** `route` dùng template cố định `TURN_CREATE_ROUTE_TEMPLATE` để chặn cả trường hợp tái dùng `Idempotency-Key` sang session khác trong cùng workspace (`409 IDEMPOTENCY_KEY_CONFLICT`), khóa `pg_advisory_xact_lock`, gắn nhãn `direct_lookup_no_ai`, `ai_used: false`.
+- **W1.4 (CLI đọc dữ liệu thật):** `backend/app/channels/cli.py` (Typer + httpx, lưu state ngoài repo, chặn token trong URL, hiển thị nhãn `Truy vấn trực tiếp từ nguồn công khai (chưa dùng AI)`). Bổ sung test ngắt TCP thật **sau khi server đã commit `202`** và nối lại đúng `turn_id` bằng khóa cũ.
+- **W1.5 (Pipeline bản sao sạch & kiểm thử thật):** `tools/w1_pipeline.py --check-compose-api` (bản sao sạch, chặn thiếu nguồn `exit 2`, lưu `git status --short` + manifest file copy, `ruff format --check`, `ruff check`, `mypy`, roundtrip `alembic` trên DB **trống hoàn toàn**, kiểm tra full Compose `api` `/live`/`/ready`/ngắt & phục hồi DB, toàn bộ `pytest` với `--rootdir` hiển thị đúng đường dẫn thật, redact toàn bộ `command`/`stdout`/`stderr`, đối chiếu hash snapshot trước/sau). Bỏ unit test tự sửa byte bản sao nguồn để bám nghiêm ngặt `AGENTS.md §2`.
+
+### Phép kiểm đã chạy
+
+- `python -X utf8 -B tools/check.py` → `CATALOG_OK steps=55 cases=60 public_rows=5` (exit `0`).
+- `python -X utf8 -B tools/check_tracker.py` → `TRACKER_OK` (exit `0`, bảng Excel chưa cập nhật trạng thái nghiệm thu).
+- `python -X utf8 -B tools/releases.py check` → 5 bản ghi (exit `0`).
+- `python -X utf8 -B tools/w1_pipeline.py --check-compose-api` trên stack build mới từ volume trống với mật khẩu động (`postgres` healthy, `migrate` exit `0`, `api` ready; đã `docker compose -f compose.yaml down`) → **exit `0`**, `checks_ok: true`, `missing_source_blocked: true`, `snapshot_unchanged: true`, **`EVIDENCE_SECRET_LEAK=false`**, **13/13 bước đạt điều kiện**, **21/21 pytest passed, 0 failed, 0 errors, 0 skipped**, SHA-256 `data/public/fastapi-releases.json` giữ nguyên `198c8f2110a49ae19ad5852c9b40c34fc9c3b4e62f989fc515f74be4c2d95cb0`.
+- Bằng chứng cục bộ mới nhất (ngoài Git): `%LOCALAPPDATA%\AgentOS\evidence\G1-20261224T144701Z\summary.json` (giữ lịch sử các lần chạy trước gồm `G1-20261224T142911Z`, `G1-20261224T142942Z`, `G1-20261224T143124Z`, `G1-20261224T143257Z`, `G1-20261224T144417Z`, `G1-20261224T144559Z`).
+
+### Còn thiếu & bước tiếp
+
+- Cần người rà độc lập đối chiếu chứng cứ, commit mốc GĐ1 và cập nhật trạng thái Excel khi được duyệt. Docker Desktop/Compose đã dừng sạch sau khi thu thập chứng cứ. Bước tiếp theo: rà GĐ1 hoặc bắt đầu GĐ2 (`W2.1–W2.5`: state machine, lease/epoch worker, checkpoint/resume, SSE).
+
 ## 2026-12-24 · D01, D03, D02 · Kết quả kiểm trên d8250c2
 
 Chạy `uv run --isolated --python 3.15.3 python -X utf8 -B tools/phase0.py` trên [d8250c2](https://github.com/thangnm1-tm/AgentOS/commit/d8250c2726e475a9f6c70049cdea2a1a431ca4b9). [Hồ sơ G0-20261224T131151925203Z](verification/phase0.json) có 13 lượt gọi công cụ đúng điều kiện, gồm cả các lệnh phải từ chối, và hai lượt kiểm đọc/ghi cô lập. Trình tổng hợp trả 2 vì chưa đủ điều kiện nghiệm thu. Docker Desktop đã trở lại trạng thái dừng. Xem [phạm vi và cách tái kiểm](docs/PHASE0.md).

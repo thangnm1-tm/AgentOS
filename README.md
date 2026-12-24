@@ -1,12 +1,12 @@
 # AgentOS 2.1
 
-AgentOS hỗ trợ người làm kỹ thuật và người đối soát kiểm tra nguồn, tạo bản nháp có dẫn chứng, tiếp tục công việc khi bị ngắt và ghi nhận quyết định của người duyệt. Dự án đang chuẩn bị triển khai. Kho hiện có kế hoạch, công cụ kiểm tra, bản chụp công khai và một CLI đối soát cũ cần thẩm định. Backend, worker, Web và mô hình tích hợp chưa được triển khai.
+AgentOS hỗ trợ người làm kỹ thuật và người đối soát kiểm tra nguồn, tạo bản nháp có dẫn chứng, tiếp tục công việc khi bị ngắt và ghi nhận quyết định của người duyệt. Bản GĐ1–3 đã có FastAPI, PostgreSQL, worker, CLI tra cứu bản phát hành, SSE, tệp và hai công cụ đọc. Đang kiểm chứng kỹ thuật. Chưa có nghiệm thu độc lập, giao diện Web, mô hình tích hợp hoặc đối soát tài chính được duyệt.
 
 **[Bảng tiến độ Excel](outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/AgentOS-2.1-Tien-do.xlsx)** · [Nhật ký và tình trạng hiện tại](CHANGELOG.md) · [Quy tắc dự án](AGENTS.md) · [Chi tiết 55 việc và 60 ca](AgentOS-Implementation-Plan.md) · [Cách lưu chứng cứ](docs/EVIDENCE.md)
 
 **[D02 · Kiểm tra nguồn Olist](docs/D02.md)** — Có 7.269 đơn tháng 01/2018 cho kiểm thử kỹ thuật phi thương mại. Sáu ca đã có mẫu đầu vào, tám ca vẫn thiếu dữ liệu và chưa có ca nào được nghiệm thu. D02 còn thiếu đối chứng và xác nhận nghiệp vụ. Xem từng lý do tại cột N của trang **Ca kiểm thử**.
 
-**[Giai đoạn 0 · Kết quả và cách chạy lại](docs/PHASE0.md)** — D01 và D03 đã kiểm kỹ thuật, chờ rà độc lập. D02 chưa đủ hồ sơ tài chính. [Biên bản kiểm tra](verification/phase0.json) ghi mã phiên bản, thời gian UTC và hash. Chưa chuyển sang W1.1.
+**[Giai đoạn 0 · Kết quả và cách chạy lại](docs/PHASE0.md)** — D01 và D03 đã kiểm kỹ thuật, chờ rà độc lập. D02 chưa đủ hồ sơ tài chính. [Biên bản kiểm tra](verification/phase0.json) ghi mã phiên bản, thời gian UTC và hash. Xem [GĐ1–3 và điều kiện kiểm lại](docs/GD1-3.md).
 
 ## Hai luồng sử dụng
 
@@ -30,11 +30,11 @@ Bản đầu gồm **43 việc và 60 ca**. Ngoài 40 việc P0, bản này ch�
 | 2 | 8 | W8.1–W8.5 | 5 | Kiểm 43 việc, 60 ca, cài sạch, khôi phục và người rà độc lập trước quyết định phát hành. |
 | 3 · Mở rộng | 9 | 9A X01–03, 9B X04, 9C X05–07, 9D X08–09, 9E X10–12 | 12 | Chọn theo nhu cầu, quyền và kiểm thử thực tế cho từng tính năng. |
 
-### Điều kiện để bắt đầu
+### Điều kiện triển khai và kiểm lại
 
 1. **D01 và D03.** Chạy các lệnh bên dưới. Rà quyền dùng dữ liệu công khai, kiểm vùng lưu chứng cứ ngoài kho, thử ghi và đọc lại theo quyền thật. Bật Docker Engine trên máy thử khi bắt đầu W1.1. Kiểm tra client và server cùng phản hồi. Chỉ dùng Compose và volume riêng cho dự án.
 2. **W1.1 là mốc mã đầu tiên.** Dựng FastAPI, PostgreSQL và migration. Khi DB sẵn sàng, cả `/live` và `/ready` trả 200. Dừng riêng DB thử, yêu cầu `/live` vẫn 200 và `/ready` trả 503. Khởi động DB lại và xác nhận `/ready` trở về 200. Lưu kết quả thật cùng mã phiên bản.
-3. **D02 thu thập song song.** Đã có đầu vào phi tài chính cho R06–R08, A01, A09 và M05. Các ca này chờ triển khai. Cần bản xuất O có quy tắc kỳ, tiền và trạng thái đã xác nhận, cùng đối chứng V được duyệt trước khi thử đối soát. Vẫn giữ các ràng buộc phụ thuộc và quyền của mỗi bước.
+3. **D02 thu thập song song.** Đã có đầu vào phi tài chính cho R06–R08, A01, A09 và M05. A09 đã thử phần đọc dữ liệu. R06–R08, A01 và M05 chờ triển khai. Cần bản xuất O có quy tắc kỳ, tiền và trạng thái đã xác nhận, cùng đối chứng V được duyệt trước khi thử đối soát. Vẫn giữ các ràng buộc phụ thuộc và quyền của mỗi bước.
 4. **Trước nhánh AI.** Chọn model chạy được trên máy qua một lần gọi thật, giữ cục bộ theo mặc định. Chuẩn bị tài liệu, câu hỏi thật được cấp quyền và nhãn độc lập trước khi đo. Chưa dùng API tính phí. Chốt người rà khác người thực hiện trước khi ghi PASS. Có thể gom hồ sơ để rà theo đợt.
 
 ## Kiểm tra tại thư mục gốc
