@@ -1,24 +1,60 @@
 # AgentOS 2.1
 
-[Đọc kế hoạch từng bước](AgentOS-Implementation-Plan.md) · [Quy tắc toàn dự án](AGENTS.md) · [Hồ sơ kiểm thử](docs/EVIDENCE.md) · [Danh mục máy đọc](docs/plan.json)
+AgentOS hỗ trợ người làm kỹ thuật và người đối soát kiểm tra nguồn, tạo bản nháp có dẫn chứng, tiếp tục công việc khi bị ngắt và ghi nhận quyết định của người duyệt. Dự án đang chuẩn bị triển khai. Kho hiện có kế hoạch, công cụ kiểm tra, bản chụp công khai và một CLI đối soát cũ cần thẩm định. Backend, worker, Web và mô hình tích hợp chưa được triển khai.
 
-Bắt đầu với D01. Dùng nguồn GitHub công khai để xác minh luồng metadata kỹ thuật. Chỉ mở phần đối soát với bản xuất thật có quyền dùng và kết quả đối chiếu độc lập của cùng kỳ. Không có dữ liệu đơn hàng thật trong gói này.
+**[Bảng tiến độ Excel](outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/AgentOS-2.1-Tien-do.xlsx)** · [Nhật ký và tình trạng hiện tại](CHANGELOG.md) · [Quy tắc dự án](AGENTS.md) · [Chi tiết 55 việc và 60 ca](AgentOS-Implementation-Plan.md) · [Cách lưu chứng cứ](docs/EVIDENCE.md)
 
-## Kiểm tra ngay
+## Hai luồng sử dụng
 
-Chạy tại thư mục chứa README bằng Python 3.12 trở lên. Hai lệnh đầu không cần mạng. Lệnh cuối đọc API công khai của GitHub để đối chiếu từng ID đã chụp.
+- **Báo cáo kỹ thuật.** Tra một bản phát hành FastAPI từ dữ liệu công khai, trả lại tag, ngày công bố và URL có thể mở đối chiếu. Khi gửi lặp hoặc khởi động lại, kiểm cùng mã lượt và đúng nguồn. Sau đó thêm tìm kiếm tiếng Việt và mô hình cục bộ để trả lời có trích dẫn. Bước tra cứu trực tiếp chưa đo chất lượng AI.
+- **Đối soát đơn hàng.** Người có quyền nhập bản xuất theo kỳ, xem tổng, dòng tính và dòng loại, so với báo cáo độc lập rồi duyệt đúng phiên bản. Nếu có xung đột tiền hoặc thiếu căn cứ, giữ bản nháp để xử lý. Chỉ công bố nội bộ sau phê duyệt. Đo thời gian làm, số lần sửa và sai lệch so với công việc thực tế khi đã có dữ liệu.
+
+## Thứ tự triển khai đã chốt
+
+Bản đầu gồm **43 việc và 60 ca**. Ngoài 40 việc P0, bản này chọn W6.3 (embedding), W6.4 (tìm kiếm kết hợp) và W7.4 (màn hình truy vết). 12 việc P2 để sau. Các mã W giữ nguyên để tra cứu trong [danh mục](docs/plan.json). Làm theo số giai đoạn trong bảng này và Excel. Không dùng số W để suy ra tuần hoặc hạn giao.
+
+| Phần | GĐ | Việc theo thứ tự | Số việc | Điều kiện kiểm chính |
+|---|---|---|---:|---|
+| 1 · Nền tảng | 0 | D01 → D03, đồng thời thu thập D02 | 3 | So 5 ID công khai, kiểm quyền và nơi lưu. D02 cần bản xuất và đối chứng độc lập cùng kỳ. |
+| 1 | 1 | W1.1–W1.5 | 5 | API phân biệt còn chạy và sẵn sàng, lặp yêu cầu giữ nguyên mã lượt, CLI đọc đúng nguồn. |
+| 1 | 2 | W2.1–W2.5 | 5 | Worker cũ mất quyền ghi, tiếp tục từ bước đã lưu, nối lại luồng sự kiện. |
+| 2 · Lõi AI | 3 | W3.1–W3.2 | 2 | Kiểm giới hạn tệp, quyền và công cụ. A09 cần nguồn O. |
+| 2 | 4 | W5.1–W5.4 | 4 | Kiểm phản hồi model thật, gián đoạn, trần chi phí và nguồn sau nén. |
+| 2 | 5 | W6.1–W6.5 | 5 | Dùng tài liệu và truy vấn thật để so tìm theo từ, vector và kết hợp. Kiểm thu hồi. M05 cần nguồn O. |
+| 2 | 6 | W3.3 → W3.4 → W5.5 → W3.5 → W4.1–W4.5 | 9 | Chỉ mở đối soát sau D02. So từng dòng, số tiền, quyền và số lần công bố. |
+| 2 | 7 | W7.1–W7.5 | 5 | CLI và Web cùng trạng thái, tiếp tục được sau ngắt và không lộ dữ liệu trong trace. |
+| 2 | 8 | W8.1–W8.5 | 5 | Kiểm 43 việc, 60 ca, cài sạch, khôi phục và người rà độc lập trước quyết định phát hành. |
+| 3 · Mở rộng | 9 | 9A X01–03, 9B X04, 9C X05–07, 9D X08–09, 9E X10–12 | 12 | Chọn theo nhu cầu, quyền và kiểm thử thực tế cho từng tính năng. |
+
+### Điều kiện để bắt đầu
+
+1. **D01 và D03.** Chạy các lệnh bên dưới. Rà quyền dùng dữ liệu công khai, kiểm vùng lưu chứng cứ ngoài kho, thử ghi và đọc lại theo quyền thật. Bật Docker Engine trên máy thử khi bắt đầu W1.1. Kiểm tra client và server cùng phản hồi. Chỉ dùng Compose và volume riêng cho dự án.
+2. **W1.1 là mốc mã đầu tiên.** Dựng FastAPI, PostgreSQL và migration. Khi DB sẵn sàng, cả `/live` và `/ready` trả 200. Dừng riêng DB thử, yêu cầu `/live` vẫn 200 và `/ready` trả 503. Khởi động DB lại và xác nhận `/ready` trở về 200. Lưu kết quả thật cùng mã phiên bản.
+3. **D02 thu thập song song.** Chủ nguồn xác nhận kỳ, đơn vị tiền, trạng thái và quy tắc dòng trùng, cho phép sử dụng bản xuất O và cung cấp đối chứng V cùng kỳ. Chưa có thì giữ các ca liên quan ở BLOCKED_DATA. Có thể phát triển và thử riêng nhánh kỹ thuật. A09 tại W3.2 và M05 tại W6.2 vẫn chặn nghiệm thu đầy đủ, kể cả các việc phụ thuộc.
+4. **Trước nhánh AI.** Chọn model chạy được trên máy qua một lần gọi thật, giữ cục bộ theo mặc định. Chuẩn bị tài liệu, câu hỏi thật được cấp quyền và nhãn độc lập trước khi đo. Chưa dùng API tính phí. Chốt người rà khác người thực hiện trước khi ghi PASS. Có thể gom hồ sơ để rà theo đợt.
+
+## Kiểm tra tại thư mục gốc
+
+Dùng Python 3.12 trở lên. Bốn lệnh đầu chạy cục bộ. Lệnh cuối đọc API GitHub theo từng ID đã khóa.
 
 ```powershell
-python -B tools/render_plan.py
-python -B tools/check.py
-python -B tools/releases.py online
+python -X utf8 -B tools/render_plan.py
+python -X utf8 -B tools/check.py
+python -X utf8 -B tools/check_tracker.py
+python -X utf8 -B tools/releases.py check
+python -X utf8 -B tools/releases.py online
 ```
 
-Kết quả chỉ xác nhận tài liệu và nguồn trong phạm vi lệnh. [Nhật ký kiểm tra bộ kế hoạch](verification/checks.json) ghi các lần kiểm nội bộ khi đóng gói. Chưa có bằng chứng chạy 60 ca sản phẩm. Không dùng log quản trị để báo cáo hiệu năng, nghiệm thu nghiệp vụ hoặc ghi thành tích CV.
+Các lệnh trên kiểm tài liệu, bản Excel và [nguồn kỹ thuật](data/public/fastapi-releases.json). Chạy quy trình [nghiệm thu](docs/EVIDENCE.md) riêng trên phiên bản cụ thể. Lệnh rà mặc định bao gồm cả ba việc P1 đã chọn.
 
-## Quy ước quản lý thay đổi
+## Theo dõi mỗi buổi
 
-- Chỉnh phần mở đầu trong [START](docs/START.md), các bước và ca trong [plan.json](docs/plan.json). Sau khi rà thay đổi, chạy `python -B tools/render_plan.py --write` để tạo lại Markdown, rồi chạy lại các kiểm tra. PDF là bản chụp khi đóng gói, cần cập nhật riêng nếu đổi kế hoạch.
-- Bản chụp công khai ở [data/public](data/public/fastapi-releases.json). Tạo bản chụp khác bằng `python -B tools/releases.py capture --out` kèm đường dẫn JSON mới. Không ghi đè dữ liệu đã khóa. Thay nguồn chính thức phải rà phiên bản và hash lại cùng kế hoạch.
-- Xem [hướng dẫn nghiệm thu](docs/EVIDENCE.md) trước khi dùng tùy chọn --review. Lưu hồ sơ riêng ngoài Git và ngoài ZIP. Chỉ phát hành theo phạm vi đã rà.
-- Bản 2.0, các tệp mẫu, ví dụ, script thử mẫu và workbook cũ chỉ có giá trị lịch sử. Các quy định 2.1 thay thế cách dùng dữ liệu mẫu và điều kiện hoàn thành trước đây. Không có backend hay mô hình AgentOS được triển khai trong gói kế hoạch này.
+1. Dùng bản Excel riêng ngoài Git nếu nhập thông tin nội bộ. Ở trang của từng phần, cập nhật ô vàng về trạng thái, người làm, hạn, ngày thực tế, giờ và việc tiếp theo. Giữ trống mục chưa đo.
+2. Trong **Kiểm bước**, ghi đầu vào, đường chính, lỗi và hồi quy cho từng việc. Trong **Ca kiểm thử**, lọc theo mã việc rồi ghi kết quả thực, người rà và mã chứng cứ. Ghi lỗi trong **Sổ lỗi**, kể cả khi đã sửa. Lưu lịch sử riêng ở nơi được phép.
+3. Xem **Tổng quan** để phân biệt đã làm và đã nghiệm thu. Ghi thay đổi, lệnh, kết quả, vướng mắc và bước tiếp vào [nhật ký](CHANGELOG.md). Đẩy mốc đã rà lên [GitHub](https://github.com/thangnm1-tm/AgentOS) và xác minh commit từ xa theo quy tắc dự án.
+
+## Quản lý phiên bản
+
+- Sửa nội dung thẻ tại [plan.json](docs/plan.json) và lời dẫn tại [START](docs/START.md). Chạy `python -X utf8 -B tools/render_plan.py --write` rồi chạy lại các kiểm tra. Cập nhật Excel khi đổi phạm vi. [PDF 2.1](output/pdf/AgentOS-Implementation-Plan.pdf) và [biên bản ban đầu](verification/checks.json) là bản lưu tại mốc `c977255`. Thứ tự phát triển hiện hành theo bảng ở trên.
+- Bản chụp công khai đã khóa. Nếu cần chụp lần mới, chạy `tools/releases.py capture --out` kèm đường dẫn JSON mới. Rà nguồn và hash trước khi đổi bản được chọn.
+- CLI `pilot/reconcile.py` chỉ hỗ trợ một cấu trúc CSV cũ. Chưa dùng làm đối chứng hoặc xác nhận nghiệp vụ. Không đưa dữ liệu minh họa 2.0, bản xuất thật và hồ sơ nội bộ vào repo công khai.

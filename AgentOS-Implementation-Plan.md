@@ -6,19 +6,21 @@ Xây trợ lý có thể đọc nguồn thật, tạo bản nháp có dẫn ch�
 
 ## Bắt đầu từ đâu?
 
+**Thứ tự làm hiện hành** nằm trong [lộ trình 3 phần, 10 giai đoạn](README.md) và Excel. Bản đầu chọn đủ 40 việc P0, W6.3, W6.4, W7.4 và 60 ca. Giai đoạn 9 chứa 12 việc mở rộng. Các nhóm bên dưới dùng để tra cứu theo mã gốc.
+
 1. **Hôm nay.** Đọc AGENTS.md và D01. Chạy ba lệnh kiểm tra bên dưới. So lại nguồn, phân biệt log công cụ quản trị và bằng chứng sản phẩm. Chưa cần cài model để xác minh metadata công khai.
 2. **Chuẩn bị song song.** D03 chốt môi trường. D02 chỉ nhận bản xuất do chủ dữ liệu cấp, kèm đối chứng. Chưa có thì đánh dấu BLOCKED_DATA cho phần đối soát. Không lấy CSV minh họa thay thế.
-3. **Nhánh có thể làm trước.** D01, D03, W1.1-W1.5, W2.1-W2.5, W3.1-W3.2 và W5.1-W5.3 theo phụ thuộc. Luồng đầu tiên đọc một bản phát hành, trả lại tag, thời gian công bố, URL và số lượt đã phục hồi. Phần tra cứu trực tiếp phải ghi đúng là chưa dùng AI.
+3. **Nhánh có thể làm trước.** D01, D03, W1, W2, W3.1–W3.2, W5.1–W5.4 và W6 theo điều kiện nguồn từng bước. Luồng đầu tiên đọc một bản phát hành, trả lại tag, thời gian công bố, URL và số lượt đã phục hồi. Phần tra cứu trực tiếp phải ghi đúng là chưa dùng AI. Thiếu O vẫn khóa A09 ở W3.2 và M05 ở W6.2. Ghi riêng kết quả thành phần và chờ đủ nguồn trước khi nghiệm thu các bước phụ thuộc.
 4. **Nhánh nghiệp vụ.** Sau D02, bắt đầu W3.3. Lấy báo cáo nguồn làm mốc. Không phát hành nếu chưa có bằng chứng cho đơn xung đột, tác động sai quyền, việc ngắt tiến trình và quyết định trái chiều. Việc thiếu một tình huống chỉ khóa kết luận liên quan và các mốc phụ thuộc.
 5. **Cuối mỗi buổi.** Ghi mốc trước sau, mã đã chạy, ca bị chặn, lỗi phải xử lý và người có thể kiểm tra lại. Mở danh mục W8.1 từ buổi đầu rồi khóa khi đạt phụ thuộc. Không đợi tuần 8 mới viết test.
 
 ```powershell
-python -B tools/check.py
-python -B tools/releases.py check
-python -B tools/releases.py online
+python -X utf8 -B tools/check.py
+python -X utf8 -B tools/releases.py check
+python -X utf8 -B tools/releases.py online
 ```
 
-## Thứ tự, thời lượng và trách nhiệm
+## Nhóm mã, thời lượng và trách nhiệm
 
 Giữ 40 mã W của bản cũ. W1 đến W8 là các chặng dự kiến. Ước lượng ban đầu 120 giờ làm việc và 24 giờ dự phòng chỉ áp dụng cho phạm vi cũ. Chưa đo thời gian nhận nguồn, chờ ca hiếm, xét quyền, dựng bằng chứng hay viết kiểm thử mới. Lập lại dự báo bằng giờ thực sau từng chặng. Không tự hạ tiêu chí để kịp lịch.
 

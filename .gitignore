@@ -6,6 +6,8 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 node_modules/
 private/
 evidence/
@@ -24,5 +26,26 @@ pilot/answers.json
 pilot/test_reconcile.py
 AgentOS-Eval-Pack.json
 AgentOS-2.0.zip
-outputs/
+outputs/*
+!outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/
+outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/*
 output/pdf/AgentOS-Master-Plan.pdf
+/AgentOS-Master-Plan.md
+/pilot/README.md
+# Local archives, database exports and editable workbooks
+*.zip
+*.bak
+*.sql.gz
+*.db
+*.csv
+*.xlsx
+!outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/AgentOS-2.1-Tien-do.xlsx
+*.xlsm
+*.inspect.ndjson
+~$*
+*.key
+*.pem
+*.pfx
+backups/
+secrets/
+*.local

@@ -44,8 +44,17 @@
 
 ## 5. Điều kiện tích hợp và phát hành
 
-- Chạy `python -B tools/check.py` để kiểm cấu trúc tài liệu, danh mục và bản chụp. Chạy `python -B tools/releases.py online` khi kiểm chứng lại nguồn GitHub. Hai lệnh này không kiểm thử backend AgentOS.
+- Chạy `python -X utf8 -B tools/check.py` để kiểm cấu trúc tài liệu, danh mục và bản chụp. Chạy `python -X utf8 -B tools/releases.py online` khi kiểm chứng lại nguồn GitHub. Hai lệnh này không kiểm thử backend AgentOS.
 - Mỗi thay đổi mã cần kiểm tra định dạng, kiểu, unit, tích hợp DB hoặc dịch vụ nếu liên quan, E2E khi đổi hành vi người dùng, kiểm tra phân quyền và hồi quy. Test không được thu thập, bị bỏ qua hoặc chưa có môi trường đều chưa đạt.
-- Chạy `python -B tools/check.py --review <thư_mục_bằng_chứng> --revision <mã_phiên_bản>` trước đề nghị phát hành. Ghi đầy đủ phạm vi P1 và X đang bật. Máy chỉ kiểm cấu trúc, độ phủ và tính toàn vẹn tệp. Người rà xác nhận nguồn, quyền, kết quả nghiệp vụ và phạm vi thực tế. Không tự động phát hành từ mã thoát 0.
+- Chạy `python -X utf8 -B tools/check.py --review <thư_mục_bằng_chứng> --revision <mã_phiên_bản>` trước đề nghị phát hành. Ghi đầy đủ phạm vi P1 và X đang bật. Máy chỉ kiểm cấu trúc, độ phủ và tính toàn vẹn tệp. Người rà xác nhận nguồn, quyền, kết quả nghiệp vụ và phạm vi thực tế. Không tự động phát hành từ mã thoát 0.
 - Toàn bộ P0, mọi phần đang bật và phụ thuộc của chúng phải đạt. Nếu lỗi riêng tư, ghi sai quyền, ghi hai lần, xung đột tiền, sai nguồn hoặc thiếu bằng chứng thì dừng nhánh liên quan, bảo toàn dấu vết và báo chủ sở hữu. Không giảm yêu cầu hoặc đổi loại test sau khi thấy kết quả.
 - Báo cáo cuối nêu thay đổi thực, lệnh đã chạy, số ca đã chạy trên số đã đăng ký, các ca còn thiếu, rủi ro, vị trí chứng cứ và việc có thể làm tiếp. Cấm dùng câu “đã kiểm thử đầy đủ” khi không có phạm vi và biên bản.
+
+## 6. Kho chính, thay đổi và sao lưu
+
+- Kho chính là [thangnm1-tm/AgentOS](https://github.com/thangnm1-tm/AgentOS), remote `origin`, nhánh tích hợp `main`. Dùng kho này cho các thay đổi, bản lưu và lần đẩy của dự án từ đây về sau. Đối chiếu URL, nhánh, thay đổi cục bộ và lịch sử từ xa trước khi làm. Giữ lại công việc của người khác. Không đẩy cưỡng bức hay sửa lịch sử đã chia sẻ.
+- Bản đầu gồm 40 việc P0, W6.3, W6.4, W7.4 và toàn bộ 60 ca. Xem thứ tự làm ở [README](README.md). Danh mục D, W, X giữ nguyên mã. Chỉ nghiệm thu sau khi có đủ điều kiện. Việc viết mã và kiểm riêng một thành phần có thể tiếp tục khi chưa đủ điều kiện nghiệm thu tích hợp.
+- Mỗi đợt làm dùng mã D/W/X hoặc DOC. Cập nhật [nhật ký](CHANGELOG.md) với ngày, mã việc, nội dung, lệnh và kết quả thật, phần chưa kiểm, vướng mắc, mốc có thể quay lại và bước tiếp. Commit theo nhóm thay đổi có thể kiểm lại. Dùng lịch sử Git để tra mã commit và các tệp của từng mốc.
+- Với mốc cần sao lưu, tạo commit và dùng tag có tên rõ nghĩa hoặc nhánh lưu riêng trên cùng kho. Ghi mã mốc và kết quả kiểm tra phục hồi. Sao lưu DB và hồ sơ riêng vào vùng được phép bên ngoài Git. Chỉ ghi tham chiếu đã làm sạch và tình trạng thử khôi phục trong nhật ký.
+- Kho công khai. Chọn từng đường dẫn, rà cả nội dung đã stage, tệp nhị phân và diff trước khi đẩy. Cấm đưa token, tệp cấu hình bí mật, hồ sơ cá nhân, đơn hàng, log thô, dump DB hay bản Excel đã nhập nội bộ lên kho. Bản Excel trong Git chỉ chứa thông tin công khai. Tách bản làm việc riêng trước khi nhập thông tin hạn chế.
+- Sau mỗi mốc đã kiểm tra, đẩy commit tới đúng nhánh trên origin. Ghi phạm vi kiểm thử vào nhật ký cùng commit. So SHA của ref từ xa với commit đã đẩy. Khi có xung đột, thiếu quyền hoặc lỗi mạng, giữ commit cục bộ và báo rõ trạng thái. Chỉ xác nhận sao lưu trực tuyến sau khi đã kiểm tra ref trên GitHub.

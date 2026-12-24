@@ -1,0 +1,205 @@
+{
+  "scope": "DOC. Đối chiếu kế hoạch, công cụ, bảng Excel công khai và cơ chế từ chối hồ sơ trống. Chưa chạy ca sản phẩm.",
+  "reference_commit": "c9772551196a39b985f01939181fd3c0ea032213",
+  "python": "3.13.17",
+  "files": {
+    "docs/plan.json": "1e6bfe31f4d22306862357d6e099a41f77d28dcae3bfd21645003a378cb7a01d",
+    "tools/check.py": "c16925438fce3cf398976531b5d02579356e36ff7775b54d355f01d4bcbcc8fb",
+    "tools/check_tracker.py": "2230b64b4ec4015b36f19abb799cf5406278ee7b5daf3140bf1e9a09e45e11ea",
+    "data/public/fastapi-releases.json": "198c8f2110a49ae19ad5852c9b40c34fc9c3b4e62f989fc515f74be4c2d95cb0",
+    "outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/AgentOS-2.1-Tien-do.xlsx": "0e673219d427bfcb27c9105fc48a5c726b465d49acc5d3e7643cf1ea028e3197"
+  },
+  "checks": [
+    {
+      "time_utc": "2026-12-24T11:18:28.545487+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/render_plan.py"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "required_text": "PLAN_SYNC_OK",
+      "summary": [
+        "PLAN_SYNC_OK"
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:28.659241+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/check.py"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "required_text": "CATALOG_OK steps=55 cases=60 public_rows=5",
+      "summary": [
+        "CATALOG_OK steps=55 cases=60 public_rows=5",
+        "plan_sha256=1e6bfe31f4d22306862357d6e099a41f77d28dcae3bfd21645003a378cb7a01d",
+        "DOCUMENT_CHECK_ONLY • Chưa kết luận về sản phẩm."
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:28.799392+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/check_tracker.py"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "required_text": "TRACKER_OK parts=13+30+12 steps=55 checks=220 cases=60 blocked=14 accepted=0",
+      "summary": [
+        "TRACKER_OK parts=13+30+12 steps=55 checks=220 cases=60 blocked=14 accepted=0",
+        "xlsx_sha256=0e673219d427bfcb27c9105fc48a5c726b465d49acc5d3e7643cf1ea028e3197"
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:28.893860+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/releases.py",
+        "check"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "required_text": "\"records\": 5",
+      "summary": [
+        "{\"check\": \"check\", \"records\": 5, \"checked_at\": \"2026-12-24T11:18:28.887262+00:00\", \"compared_with_github\": false}"
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:29.818494+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/releases.py",
+        "online"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "required_text": "\"compared_with_github\": true",
+      "summary": [
+        "{\"check\": \"online\", \"records\": 5, \"checked_at\": \"2026-12-24T11:18:29.809163+00:00\", \"compared_with_github\": true}"
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:29.917544+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/releases.py",
+        "capture",
+        "--out",
+        "data/public/fastapi-releases.json"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "required_text": "không ghi đè",
+      "summary": [
+        "Không xác nhận được nguồn: Tệp đích đã có, không ghi đè"
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:30.037338+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/check.py",
+        "--review",
+        "<empty_temp_dir>",
+        "--revision",
+        "c9772551196a39b985f01939181fd3c0ea032213"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "required_text": "REVIEW steps=43 cases=60 incomplete=103",
+      "summary": [
+        "REVIEW steps=43 cases=60 incomplete=103",
+        "RELEASE_BLOCKED"
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:30.148705+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/check.py",
+        "--review",
+        "<empty_temp_dir>",
+        "--revision",
+        "c9772551196a39b985f01939181fd3c0ea032213",
+        "--enable",
+        "W6.4",
+        "W7.4"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "required_text": "REVIEW steps=43 cases=60 incomplete=103",
+      "summary": [
+        "REVIEW steps=43 cases=60 incomplete=103",
+        "RELEASE_BLOCKED"
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:30.261621+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/check.py",
+        "--review",
+        "<empty_temp_dir>",
+        "--revision",
+        "c9772551196a39b985f01939181fd3c0ea032213",
+        "--enable",
+        "X03"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "required_text": "REVIEW steps=46 cases=60 incomplete=106",
+      "summary": [
+        "REVIEW steps=46 cases=60 incomplete=106",
+        "RELEASE_BLOCKED"
+      ]
+    },
+    {
+      "time_utc": "2026-12-24T11:18:30.362941+00:00",
+      "args": [
+        "python",
+        "-X",
+        "utf8",
+        "-B",
+        "tools/check.py"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "required_text": "CATALOG_OK steps=55 cases=60 public_rows=5",
+      "summary": [
+        "CATALOG_OK steps=55 cases=60 public_rows=5",
+        "plan_sha256=1e6bfe31f4d22306862357d6e099a41f77d28dcae3bfd21645003a378cb7a01d",
+        "DOCUMENT_CHECK_ONLY • Chưa kết luận về sản phẩm."
+      ]
+    }
+  ],
+  "snapshot_unchanged_after_refusal": true
+}

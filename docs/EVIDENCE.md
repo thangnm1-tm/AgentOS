@@ -49,14 +49,15 @@ Mỗi mục trong **results** có `command`, `expected`, `observed`, `oracle_ref
 Chạy từ gốc dự án bằng Python 3.12 trở lên. Hai biến môi trường trong lệnh rà phải được cấp giá trị thực của thư mục hồ sơ và phiên bản ứng viên, không phải khóa truy cập.
 
 ```powershell
-python -B tools/check.py
-python -B tools/releases.py check
-python -B tools/releases.py online
-python -B tools/check.py --review "$env:AGENTOS_REVIEW" --revision "$env:AGENTOS_REVISION"
+python -X utf8 -B tools/check.py
+python -X utf8 -B tools/releases.py check
+python -X utf8 -B tools/releases.py online
+python -X utf8 -B tools/check.py --review "$env:AGENTOS_REVIEW" --revision "$env:AGENTOS_REVISION"
 ```
 
-- Lệnh đầu kiểm mã, ưu tiên, phụ thuộc, trường test, nội dung tài liệu, liên kết và hash của bản chụp. Lệnh thứ hai chỉ kiểm cấu trúc bản chụp. Lệnh thứ ba so từng ID qua API gốc, cần Internet. Lệnh cuối so hồ sơ P0 với bản mã được chỉ định.
-- Khi bật tính năng tùy chọn, nối `--enable` và các mã thật vào lệnh cuối. Chẳng hạn với tìm kiếm lai, dùng `--enable W6.4`. Trình kiểm tự lấy cả W6.3. Không suy ra danh sách đang bật từ giao diện. Người rà đối chiếu cấu hình triển khai.
+- Lệnh đầu kiểm mã, ưu tiên, phụ thuộc, trường test, nội dung tài liệu, liên kết và hash của bản chụp. Lệnh thứ hai kiểm cấu trúc bản chụp. Lệnh thứ ba so từng ID qua API gốc, cần Internet. Lệnh cuối so hồ sơ với bản mã chỉ định.
+- Phạm vi mặc định của bản đầu gồm 40 việc P0, ba việc P1 đã chọn (W6.3, W6.4, W7.4) và 60 ca, tổng cộng 103 tệp hồ sơ. Bốn phép kiểm của một việc nằm trong cùng tệp. Không thể dùng cờ dòng lệnh để bỏ bớt ca của bản đầu.
+- Khi bật mở rộng, nối `--enable` và mã X vào lệnh cuối. Trình kiểm lấy thêm các phụ thuộc. Người rà đối chiếu cấu hình triển khai và thu hồi các kết quả đã hết hiệu lực. Các việc X vẫn cần đủ bốn phép kiểm dù chưa có ca trong bộ 60.
 - Mã 2 nghĩa là bị chặn. Xem lỗi cụ thể trước khi sửa. Mã 0 chỉ áp dụng đúng phạm vi lệnh vừa chạy. Công cụ không kết nối DB nghiệp vụ, không tự kiểm tra danh tính, độ thật của log, tính độc lập của đối chứng hoặc ký duyệt.
 - `DOC` là việc sửa tài liệu và kiểm công cụ quản trị. Đối chiếu 40 mã cũ, bài thử ghi đè, liên kết và kết quả chặn khi hồ sơ trống. Lưu log trong verification. Không tính các phép này vào 60 ca sản phẩm.
 
