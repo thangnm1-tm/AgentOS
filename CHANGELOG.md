@@ -4,6 +4,12 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-25 · DOC · Kiểm lại GĐ1–3 tại b8a0870 và đồng bộ Excel
+
+- **G123-20261224T170501Z** trên clone sạch bằng `python -X utf8 -B tools/w3_pipeline.py --pg-port 56191 --api-port 56192`. Thu đủ 28 test, 25 qua, 0 thất bại, 0 lỗi và 3 BLOCKED_DATA. Mã thoát 1 đúng điều kiện chặn. R02, T08, A10 chưa có nguồn nguyên bản được phép. Nguồn I cần người có thẩm quyền xác nhận.
+- Lượt qua `tools/w2_pipeline.py --check-compose-stack` có bộ lọc chỉ chọn T07, T09, A09. Cả 3 qua, 25 bị lọc, kết quả tổng vẫn trả 1. Lượt không chọn test nào trả mã pytest 5. Đã đối chiếu 70 hash log thuộc 5 lượt chạy, gồm cả lượt lỗi. Không thay đổi dữ liệu nguồn.
+- [Báo cáo theo từng mã](docs/GD1-3.md) và [Excel](outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/AgentOS-2.1-Tien-do.xlsx) ghi 12 mục sửa chờ rà và 11 ca bị chặn toàn dự án. Giữ nguyên hồ sơ cũ bên ngoài kho. Chưa chuyển giai đoạn. Khi cần khôi phục mã ứng viên, dùng b8a08706bdaa33968d38cecfe74fd68a1b8aec62. Không hạ DB có lịch sử thu hồi.
+
 ## 2026-12-25 · W1.1–W1.5, W2.1–W2.5, W3.1–W3.2 · Rà lại trên DB dùng một lần
 
 - Lưu mã GĐ1–3 đang có trên máy cùng các sửa đổi sau kiểm tra. Mốc nền trước đó là a4be32c, chỉ có GĐ0. Các mục ngày 24/12 bên dưới là lịch sử tự báo cáo. Rút kết luận đủ nguồn thật đối với R02, T08, A10. Không dùng số 32/32 cũ để duyệt.
