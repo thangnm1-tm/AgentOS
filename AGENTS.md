@@ -40,6 +40,7 @@
 - **Phê duyệt.** Đóng băng chủ thể, đích, call, phiên bản, hash, quyền và hạn. Đổi nội dung hoặc đích phải xin quyết định mới. Kiểm lại khi thực thi. Không tự bấm thay người dùng, kể cả qua Telegram và lịch nền. Chỉ thực hiện gửi ra ngoài khi đã có quyền rõ ràng cho hành động và đích đó.
 - **Triển khai.** Dùng môi trường thử tách khỏi sản xuất, tài khoản quyền tối thiểu và dữ liệu được cấp đúng phạm vi. Backup và thử khôi phục trước thay đổi có nguy cơ mất dữ liệu. Không chạy thao tác phá hủy, mở công khai, gửi thông tin, đẩy mã hay phát sinh phí ngoài phạm vi được phép.
 - **Cấu hình.** Mặc định không chi tiền API, không tự chuyển cloud. Khóa phiên bản, cấu hình nhạy cảm ở kho bí mật, không commit .env hoặc credential. Không để API và worker truy cập Docker socket. Không thực thi script nhận từ nguồn chưa tin cậy.
+- **Phiên bản công nghệ.** Khi chọn hoặc nâng cấp thành phần, kiểm bản ổn định mới nhất ở nguồn chính thức ngay tại lúc làm. Dùng phiên bản mới nhất tương thích, cô lập môi trường, khóa phiên bản và hash khi hệ sinh thái hỗ trợ. Ghi phiên bản đã chạy, thử tương thích, hồi quy và cách lùi. Khi phải giữ bản thấp hơn, nêu lỗi tái hiện được, phạm vi và điều kiện nâng lại. Không tự đổi môi trường toàn máy hoặc thay nguồn dữ liệu đã khóa để chạy theo bản mới.
 - **Nhật ký.** Chỉ ghi trường cho phép, không lộ token, cookie, prompt thô, danh tính riêng, tệp nghiệp vụ hoặc suy luận nội bộ. Đặt thời hạn giữ, quyền đọc, quy trình xóa và phê duyệt riêng cho bằng chứng chia sẻ.
 
 ## 5. Điều kiện tích hợp và phát hành

@@ -1,0 +1,133 @@
+{
+  "scope": "Kiểm dữ liệu đầu vào phi tài chính, chưa chạy 14 ca sản phẩm. D02 vẫn thiếu V.",
+  "checked_utc": "2026-12-24T11:27:23.454352+00:00",
+  "publisher": "Olist",
+  "title": "Brazilian E-Commerce Public Dataset by Olist",
+  "homepage": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "last_updated": "2021-10-01T19:08:27.97Z",
+  "api_version_number": 2,
+  "source": "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce",
+  "received_utc": "2026-12-24T11:23:43.877512+00:00",
+  "sha256": "967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784",
+  "metadata_sha256": "5d4ac75b4dcd1e8f1446c3afcea6dc7e60dfeef1e4d67746093ed7879f154304",
+  "profile": {
+    "period_by_purchase_timestamp": "2018-01",
+    "timezone": "unspecified",
+    "money_scale": 100,
+    "currency_confirmation": false,
+    "files": {
+      "olist_orders_dataset.csv": {
+        "sha256": "8df58ef3d2d7e9944010f7beecd9b75367f5588ec6e3c91cec19ae3345ef9ecf",
+        "rows": 99441,
+        "period_rows": 7269,
+        "period_order_ids": 7269,
+        "multi_row_orders": 0
+      },
+      "olist_order_items_dataset.csv": {
+        "sha256": "0bc4d068c4fe38cbb01bd90e8746e3c613fe7b4baef75fab7b0e329701c3e279",
+        "rows": 112650,
+        "period_rows": 8208,
+        "period_order_ids": 7220,
+        "multi_row_orders": 709,
+        "negative_fields": 0,
+        "sum_times_100": 110730189
+      },
+      "olist_order_payments_dataset.csv": {
+        "sha256": "4f713964f2815dbbaa40b9488268c55aac3627bfce5aa96cf58d1f3616de3cc0",
+        "rows": 103886,
+        "period_rows": 7563,
+        "period_order_ids": 7269,
+        "multi_row_orders": 222,
+        "negative_fields": 0,
+        "sum_times_100": 111500418
+      },
+      "olist_order_reviews_dataset.csv": {
+        "sha256": "012b61c7593e34f51fa614efdf802b9c7056ce6aae5307ddb93236e7cfc797d7",
+        "rows": 99224,
+        "period_rows": 7245,
+        "period_order_ids": 7201,
+        "multi_row_orders": 44
+      }
+    },
+    "orders": 7269,
+    "statuses": {
+      "canceled": 34,
+      "delivered": 7069,
+      "invoiced": 15,
+      "processing": 29,
+      "shipped": 74,
+      "unavailable": 48
+    },
+    "missing_items": 49,
+    "missing_payments": 0,
+    "comparable": 7220,
+    "equal": 7162,
+    "unequal": 58,
+    "orders_without_item_sum_or_with_difference": 107,
+    "a09_record_verified": true
+  },
+  "local_sha256": {
+    "orders-2018-01.csv": "1af40e6194a36617a2ae0f9e0a3b2a1ab74c4f5fc24835bde05ceb9e06d4abb6",
+    "references.json": "1c75d80aacce08c85e479dbbfad20bdc96eec15b796e879458b936586f57ae54"
+  },
+  "cases": {
+    "R05": {
+      "status": "BLOCKED_DATA",
+      "reason": "Có đơn thật. Cần kết quả phân tích đã đối chiếu với V trước khi thử khôi phục sau commit."
+    },
+    "R06": {
+      "status": "UNIMPLEMENTED",
+      "reason": "Đã có đơn thật cho bản nháp kỹ thuật. Cần worker, danh tính có quyền, DB và trạng thái PENDING."
+    },
+    "R07": {
+      "status": "UNIMPLEMENTED",
+      "reason": "Đã có đơn làm nội dung thử. Cần luồng ghi, biên nhận và ngắt kết nối sau commit."
+    },
+    "R08": {
+      "status": "UNIMPLEMENTED",
+      "reason": "Đã có đơn cho hai lượt thử. Cần lệnh hủy, luồng ghi thật và kiểm tra biên nhận trên DB."
+    },
+    "T01": {
+      "status": "BLOCKED_DATA",
+      "reason": "Thiếu báo cáo V khóa trước chạy và xác nhận đơn vị tiền. Còn 58 mã lệch số và 49 mã thiếu dòng hàng."
+    },
+    "T02": {
+      "status": "BLOCKED_DATA",
+      "reason": "709 đơn có nhiều dòng hàng. Không có mã lặp ở bảng đơn. Cần bản ghi lặp tự nhiên được xác nhận và V."
+    },
+    "T03": {
+      "status": "BLOCKED_DATA",
+      "reason": "58 chênh lệch giữa hai bảng chưa chứng minh lỗi cùng mã khác dữ kiện. Cần hồ sơ xung đột thật và V."
+    },
+    "T04": {
+      "status": "BLOCKED_DATA",
+      "reason": "Kỳ đã chọn không có giá, phí vận chuyển hoặc khoản thanh toán âm. Cần lô có khoản âm và V."
+    },
+    "T05": {
+      "status": "BLOCKED_DATA",
+      "reason": "Các cột cần đọc đều có. Thiếu dòng hàng ở 49 mã khác với thiếu cột. Cần bản xuất gốc bị thiếu trường bắt buộc."
+    },
+    "T06": {
+      "status": "BLOCKED_DATA",
+      "reason": "Tháng có đơn. Cần kỳ rỗng có tiêu đề hợp lệ, được nguồn xác nhận và có V. Không tự lọc cho rỗng."
+    },
+    "T10": {
+      "status": "BLOCKED_DATA",
+      "reason": "Cần V và một lần model thật đề xuất sai số hoặc log sự cố có quyền. Chưa có bằng chứng này."
+    },
+    "A01": {
+      "status": "UNIMPLEMENTED",
+      "reason": "Đã có dữ liệu đơn cho bản nháp thử. Cần người có quyền, quyết định thật và DB để kiểm digest và số lần ghi."
+    },
+    "A09": {
+      "status": "UNIMPLEMENTED",
+      "reason": "Đã định vị một yêu cầu giao hàng trong đánh giá gốc. Cần kiểm quyền, DB và nhật ký công cụ khi chỉ được đọc."
+    },
+    "M05": {
+      "status": "UNIMPLEMENTED",
+      "reason": "Có mã đơn thật và tài liệu nguồn. Cần kiểm tra dưới danh tính có quyền trong bộ tìm kiếm AgentOS."
+    }
+  }
+}

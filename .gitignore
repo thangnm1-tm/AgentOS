@@ -38,6 +38,11 @@ output/pdf/AgentOS-Master-Plan.pdf
 *.sql.gz
 *.db
 *.csv
+**/olist*.parquet
+**/orders-*.parquet
+*.duckdb
+*.duckdb.wal
+**/olist-20211001/
 *.xlsx
 !outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/AgentOS-2.1-Tien-do.xlsx
 *.xlsm

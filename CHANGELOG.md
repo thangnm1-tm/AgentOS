@@ -4,6 +4,16 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-24 · D02, DOC · Đầu vào kỹ thuật từ Olist
+
+Thay đổi so với [49be4f5](https://github.com/thangnm1-tm/AgentOS/commit/49be4f55c809b3bce3f5fd1181fad27e5d4344a4). Đã kiểm [nguồn Olist và 14 ca](docs/D02.md), lưu [biên bản công khai](verification/d02-olist.json). Chọn trọn tháng mua 01/2018. Xác minh 7.269 mã đơn duy nhất, giữ nguyên 58 chênh lệch và 49 mã thiếu dòng hàng. Gỡ chặn dữ liệu kỹ thuật cho R06–R08, A01, A09 và M05, chuyển sang UNIMPLEMENTED. R05, T01–T06 và T10 giữ BLOCKED_DATA. Chưa chạy 14 ca sản phẩm. D02 còn chờ V và xác nhận nghiệp vụ.
+
+- Chạy `tools/d02.py --fetch --prepare` bằng Python 3.15.3 và `uv run --locked --script tools/d02_sql.py` với DuckDB 2.0.1. Hai lần tải vào vùng riêng khớp SHA-256. So tập mã, trạng thái và giờ mua không có chênh lệch. Xác nhận được tham chiếu nguồn A09 và M05. Thử thiếu tệp và trỏ thư mục nguồn vào Git đều dừng với mã 2.
+- Lần đầu điều kiện so tập mã nhầm 49 đơn thiếu dòng hàng với thiếu thanh toán. Đã so tập thanh toán riêng và giữ đủ 49 đơn. Trình đọc bộ nhớ của DuckDB cần thêm fsspec. Đã khóa phiên bản 2026.9.0, chạy lại thành công. Ruff và mypy đã kiểm hai script. Không dùng kết quả này thay phê duyệt nguồn.
+- `tools/check_tracker.py` kiểm đủ 55 việc, 220 ô và 60 ca. Trong Excel 16.0, đã đối chiếu 14 lý do, tính lại 8 trang và thử thay đổi trạng thái R06 trên bản sao chỉ đọc. Tổng ca bị chặn chuyển 8 → 9 → 8. Đóng bản sao không lưu. Bảng công khai còn 1 việc bị chặn, 8 ca bị chặn và 0 ca đạt.
+- Đã tách hai ZIP lịch sử và hai tài liệu cũ ra ngoài dự án. Đối chiếu hash 27 bản trùng với ZIP 2.0 trước khi chuyển vào Thùng rác. Dọn tệp tạm và bản clone thử. Bỏ PDF cũ khỏi cây hiện hành sau khi kiểm tra bản lưu ZIP 2.1 và commit gốc. Giữ đường dẫn đến PDF lịch sử ở README.
+- Bước tiếp là thu thập V và lô nghiệp vụ hợp lệ. Trước khi đóng việc, kiểm quyền, quy tắc, những mã lệch và từng điều kiện riêng theo danh mục. Lùi bằng commit hoàn tác nếu cần. Mốc sao lưu của đợt này là `backup/d02-olist-201801`.
+
 ## 2026-12-24 · DOC · Đã kiểm tra khôi phục bản sao từ GitHub
 
 Đã đẩy [b2a9718](https://github.com/thangnm1-tm/AgentOS/commit/b2a971816c0e46f6b6fa914a25f244acee1a4487) lên `main` cùng tag `backup/agentos-2.1-tracker`. Khi kiểm tra bằng `git ls-remote`, nhánh và tag cùng trỏ tới commit này. Đã clone tag vào thư mục sạch, đối chiếu HEAD và hash của danh mục, hai công cụ kiểm, bản chụp và Excel với [biên bản](verification/delivery-2.1.json).

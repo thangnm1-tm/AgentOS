@@ -4,6 +4,8 @@ AgentOS hỗ trợ người làm kỹ thuật và người đối soát kiểm t
 
 **[Bảng tiến độ Excel](outputs/01a2a6da-623f-7971-93e9-194eb37f8aac/AgentOS-2.1-Tien-do.xlsx)** · [Nhật ký và tình trạng hiện tại](CHANGELOG.md) · [Quy tắc dự án](AGENTS.md) · [Chi tiết 55 việc và 60 ca](AgentOS-Implementation-Plan.md) · [Cách lưu chứng cứ](docs/EVIDENCE.md)
 
+**[D02 · Kiểm tra nguồn Olist](docs/D02.md)** — Có 7.269 đơn tháng 01/2018 cho kiểm thử kỹ thuật phi thương mại. Sáu ca đã có mẫu đầu vào, tám ca vẫn thiếu dữ liệu và chưa có ca nào được nghiệm thu. D02 còn thiếu đối chứng và xác nhận nghiệp vụ. Xem từng lý do tại cột N của trang **Ca kiểm thử**.
+
 ## Hai luồng sử dụng
 
 - **Báo cáo kỹ thuật.** Tra một bản phát hành FastAPI từ dữ liệu công khai, trả lại tag, ngày công bố và URL có thể mở đối chiếu. Khi gửi lặp hoặc khởi động lại, kiểm cùng mã lượt và đúng nguồn. Sau đó thêm tìm kiếm tiếng Việt và mô hình cục bộ để trả lời có trích dẫn. Bước tra cứu trực tiếp chưa đo chất lượng AI.
@@ -18,9 +20,9 @@ Bản đầu gồm **43 việc và 60 ca**. Ngoài 40 việc P0, bản này ch�
 | 1 · Nền tảng | 0 | D01 → D03, đồng thời thu thập D02 | 3 | So 5 ID công khai, kiểm quyền và nơi lưu. D02 cần bản xuất và đối chứng độc lập cùng kỳ. |
 | 1 | 1 | W1.1–W1.5 | 5 | API phân biệt còn chạy và sẵn sàng, lặp yêu cầu giữ nguyên mã lượt, CLI đọc đúng nguồn. |
 | 1 | 2 | W2.1–W2.5 | 5 | Worker cũ mất quyền ghi, tiếp tục từ bước đã lưu, nối lại luồng sự kiện. |
-| 2 · Lõi AI | 3 | W3.1–W3.2 | 2 | Kiểm giới hạn tệp, quyền và công cụ. A09 cần nguồn O. |
+| 2 · Lõi AI | 3 | W3.1–W3.2 | 2 | Kiểm giới hạn tệp, quyền và công cụ. A09 đã có đánh giá gốc cho tình huống chỉ thị ngoài yêu cầu. |
 | 2 | 4 | W5.1–W5.4 | 4 | Kiểm phản hồi model thật, gián đoạn, trần chi phí và nguồn sau nén. |
-| 2 | 5 | W6.1–W6.5 | 5 | Dùng tài liệu và truy vấn thật để so tìm theo từ, vector và kết hợp. Kiểm thu hồi. M05 cần nguồn O. |
+| 2 | 5 | W6.1–W6.5 | 5 | Dùng tài liệu và truy vấn thật để so tìm theo từ, vector và kết hợp. M05 có mã nguồn để thử tìm chính xác. |
 | 2 | 6 | W3.3 → W3.4 → W5.5 → W3.5 → W4.1–W4.5 | 9 | Chỉ mở đối soát sau D02. So từng dòng, số tiền, quyền và số lần công bố. |
 | 2 | 7 | W7.1–W7.5 | 5 | CLI và Web cùng trạng thái, tiếp tục được sau ngắt và không lộ dữ liệu trong trace. |
 | 2 | 8 | W8.1–W8.5 | 5 | Kiểm 43 việc, 60 ca, cài sạch, khôi phục và người rà độc lập trước quyết định phát hành. |
@@ -30,7 +32,7 @@ Bản đầu gồm **43 việc và 60 ca**. Ngoài 40 việc P0, bản này ch�
 
 1. **D01 và D03.** Chạy các lệnh bên dưới. Rà quyền dùng dữ liệu công khai, kiểm vùng lưu chứng cứ ngoài kho, thử ghi và đọc lại theo quyền thật. Bật Docker Engine trên máy thử khi bắt đầu W1.1. Kiểm tra client và server cùng phản hồi. Chỉ dùng Compose và volume riêng cho dự án.
 2. **W1.1 là mốc mã đầu tiên.** Dựng FastAPI, PostgreSQL và migration. Khi DB sẵn sàng, cả `/live` và `/ready` trả 200. Dừng riêng DB thử, yêu cầu `/live` vẫn 200 và `/ready` trả 503. Khởi động DB lại và xác nhận `/ready` trở về 200. Lưu kết quả thật cùng mã phiên bản.
-3. **D02 thu thập song song.** Chủ nguồn xác nhận kỳ, đơn vị tiền, trạng thái và quy tắc dòng trùng, cho phép sử dụng bản xuất O và cung cấp đối chứng V cùng kỳ. Chưa có thì giữ các ca liên quan ở BLOCKED_DATA. Có thể phát triển và thử riêng nhánh kỹ thuật. A09 tại W3.2 và M05 tại W6.2 vẫn chặn nghiệm thu đầy đủ, kể cả các việc phụ thuộc.
+3. **D02 thu thập song song.** Đã có đầu vào phi tài chính cho R06–R08, A01, A09 và M05. Các ca này chờ triển khai. Cần bản xuất O có quy tắc kỳ, tiền và trạng thái đã xác nhận, cùng đối chứng V được duyệt trước khi thử đối soát. Vẫn giữ các ràng buộc phụ thuộc và quyền của mỗi bước.
 4. **Trước nhánh AI.** Chọn model chạy được trên máy qua một lần gọi thật, giữ cục bộ theo mặc định. Chuẩn bị tài liệu, câu hỏi thật được cấp quyền và nhãn độc lập trước khi đo. Chưa dùng API tính phí. Chốt người rà khác người thực hiện trước khi ghi PASS. Có thể gom hồ sơ để rà theo đợt.
 
 ## Kiểm tra tại thư mục gốc
@@ -55,6 +57,6 @@ Các lệnh trên kiểm tài liệu, bản Excel và [nguồn kỹ thuật](dat
 
 ## Quản lý phiên bản
 
-- Sửa nội dung thẻ tại [plan.json](docs/plan.json) và lời dẫn tại [START](docs/START.md). Chạy `python -X utf8 -B tools/render_plan.py --write` rồi chạy lại các kiểm tra. Cập nhật Excel khi đổi phạm vi. [PDF 2.1](output/pdf/AgentOS-Implementation-Plan.pdf) và [biên bản ban đầu](verification/checks.json) là bản lưu tại mốc `c977255`. Thứ tự phát triển hiện hành theo bảng ở trên.
+- Sửa nội dung thẻ tại [plan.json](docs/plan.json) và lời dẫn tại [START](docs/START.md). Chạy `python -X utf8 -B tools/render_plan.py --write` rồi chạy lại các kiểm tra. Cập nhật Excel khi đổi phạm vi. [PDF 2.1 lưu tại c977255](https://github.com/thangnm1-tm/AgentOS/blob/c9772551196a39b985f01939181fd3c0ea032213/output/pdf/AgentOS-Implementation-Plan.pdf) và [biên bản ban đầu](verification/checks.json) là tài liệu lịch sử. Thứ tự phát triển hiện hành theo bảng ở trên.
 - Bản chụp công khai đã khóa. Nếu cần chụp lần mới, chạy `tools/releases.py capture --out` kèm đường dẫn JSON mới. Rà nguồn và hash trước khi đổi bản được chọn.
 - CLI `pilot/reconcile.py` chỉ hỗ trợ một cấu trúc CSV cũ. Chưa dùng làm đối chứng hoặc xác nhận nghiệp vụ. Không đưa dữ liệu minh họa 2.0, bản xuất thật và hồ sơ nội bộ vào repo công khai.
