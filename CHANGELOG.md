@@ -4,6 +4,10 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-24 · DOC · Dựng khung thư mục
+
+Đã tạo khung `backend/`, `frontend/`, `tests/`, `skills/` và `evals/` theo kế hoạch. Đã đối chiếu danh sách trong Git và kiểm tra cả 25 tệp mới đều có kích thước 0 byte. Chưa triển khai chức năng, cài phụ thuộc hay chạy thử sản phẩm. Giữ nguyên tiến độ W1.1. Mốc trước thay đổi là `e94a72a`.
+
 ## 2026-12-24 · D02, DOC · Đầu vào kỹ thuật từ Olist
 
 Thay đổi so với [49be4f5](https://github.com/thangnm1-tm/AgentOS/commit/49be4f55c809b3bce3f5fd1181fad27e5d4344a4). Đã kiểm [nguồn Olist và 14 ca](docs/D02.md), lưu [biên bản công khai](verification/d02-olist.json). Chọn trọn tháng mua 01/2018. Xác minh 7.269 mã đơn duy nhất, giữ nguyên 58 chênh lệch và 49 mã thiếu dòng hàng. Gỡ chặn dữ liệu kỹ thuật cho R06–R08, A01, A09 và M05, chuyển sang UNIMPLEMENTED. R05, T01–T06 và T10 giữ BLOCKED_DATA. Chưa chạy 14 ca sản phẩm. D02 còn chờ V và xác nhận nghiệp vụ.
