@@ -4,6 +4,12 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-24 · DOC · Đã kiểm tra khôi phục bản sao từ GitHub
+
+Đã đẩy [b2a9718](https://github.com/thangnm1-tm/AgentOS/commit/b2a971816c0e46f6b6fa914a25f244acee1a4487) lên `main` cùng tag `backup/agentos-2.1-tracker`. Khi kiểm tra bằng `git ls-remote`, nhánh và tag cùng trỏ tới commit này. Đã clone tag vào thư mục sạch, đối chiếu HEAD và hash của danh mục, hai công cụ kiểm, bản chụp và Excel với [biên bản](verification/delivery-2.1.json).
+
+Cả 9 lần kiểm cục bộ ở bản khôi phục đều trả kết quả dự kiến, gồm kiểm kế hoạch, danh mục, bảng tính, nguồn cục bộ, chặn ghi đè, ba lần chặn hồ sơ thiếu và kiểm danh mục lần cuối. Cây làm việc sau kiểm tra sạch. Mốc này khôi phục được 19 tệp công khai. Việc thử khôi phục DB ứng dụng thuộc W8.3 vẫn chưa thực hiện.
+
 ## 2026-12-24 · DOC, D01, D03 · Chốt phạm vi và kiểm tra trước khi lập trình
 
 ### Trạng thái
