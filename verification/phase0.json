@@ -1,0 +1,295 @@
+{
+  "run_id": "G0-20261224T131151925203Z",
+  "started_utc": "2026-12-24T13:11:52.367613+00:00",
+  "revision": "d8250c2726e475a9f6c70049cdea2a1a431ca4b9",
+  "plan_sha256": "1e6bfe31f4d22306862357d6e099a41f77d28dcae3bfd21645003a378cb7a01d",
+  "tool_sha256": {
+    "phase0.py": "3a5597e21d9305599e728228b622121f804a287ca90927853af890a2a5517f1f",
+    "d02.py": "77195a81de937825300f4e766ba2acbe38e7b68f87b40ae93cb61b5e09d80859",
+    "d02_sql.py": "2e41bc23c1882ec0ef01641e12ea4b4fc4fd1ca5c8d993bd8865792c956d3442",
+    "d02_sql.py.lock": "f2f80e7c69e9a5a7d87eabce5d73bdfde3459b186de2215996c9590a80ce1435",
+    "releases.py": "0ff353830daf315974490deb8eb6e44d202537090a3cdda77028602269360f11"
+  },
+  "scope": "D01, D03 và phần kỹ thuật D02. Không có PASS hoặc ca sản phẩm.",
+  "runs": [
+    {
+      "key": "D01-input",
+      "started_utc": "2026-12-24T13:11:52.369494+00:00",
+      "ended_utc": "2026-12-24T13:11:52.490323+00:00",
+      "args": [
+        "tools/releases.py",
+        "check"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "condition_met": true,
+      "log_sha256": "a296523f700b7f26a63559d0ca48b0fae706b716ab4c6c0f3cc110a9349d8998"
+    },
+    {
+      "key": "D01-online",
+      "started_utc": "2026-12-24T13:11:52.723684+00:00",
+      "ended_utc": "2026-12-24T13:11:53.743786+00:00",
+      "args": [
+        "tools/releases.py",
+        "online"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "condition_met": true,
+      "log_sha256": "882c86474eb148a5dc795b701db15d852a39948a4c2c1bc8c2eb69e463533ddc"
+    },
+    {
+      "key": "D01-denied",
+      "started_utc": "2026-12-24T13:11:53.750424+00:00",
+      "ended_utc": "2026-12-24T13:11:53.859697+00:00",
+      "args": [
+        "tools/releases.py",
+        "capture",
+        "--out",
+        "data/public/fastapi-releases.json"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "condition_met": true,
+      "log_sha256": "d459b3f2784ac853ff9ea40097b7472b935ead7eb6095e00c20a6309b3e36327"
+    },
+    {
+      "key": "D01-online-regression",
+      "started_utc": "2026-12-24T13:11:53.865036+00:00",
+      "ended_utc": "2026-12-24T13:11:54.885181+00:00",
+      "args": [
+        "tools/releases.py",
+        "online"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "condition_met": true,
+      "log_sha256": "05ebfc4335260c5796910d3842f130891bcbe6e52138768680ee1495ca31820b"
+    },
+    {
+      "key": "D01-denied-regression",
+      "started_utc": "2026-12-24T13:11:54.890840+00:00",
+      "ended_utc": "2026-12-24T13:11:54.994232+00:00",
+      "args": [
+        "tools/releases.py",
+        "capture",
+        "--out",
+        "data/public/fastapi-releases.json"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "condition_met": true,
+      "log_sha256": "bacea486b04179f8aea780341ef9ff6e19c99ef40b09150ca222830ba7d1bcdd"
+    },
+    {
+      "key": "D02-python",
+      "started_utc": "2026-12-24T13:12:01.779863+00:00",
+      "ended_utc": "2026-12-24T13:12:04.036039+00:00",
+      "args": [
+        "tools/d02.py",
+        "--prepare"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "condition_met": true,
+      "log_sha256": "0836c4b83242154f09cd21dca09ef4c095a8a84493d114d129babc2bd8eb26b7"
+    },
+    {
+      "key": "D02-sql",
+      "started_utc": "2026-12-24T13:12:04.044085+00:00",
+      "ended_utc": "2026-12-24T13:12:05.181546+00:00",
+      "args": [
+        "uv",
+        "run",
+        "--locked",
+        "--script",
+        "tools/d02_sql.py"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "condition_met": true,
+      "log_sha256": "ccbe877e198f8a760d072befa7da0033b7b430066ecb929baf1734f912ee2eab"
+    },
+    {
+      "key": "D02-repo-denied",
+      "started_utc": "2026-12-24T13:12:05.187896+00:00",
+      "ended_utc": "2026-12-24T13:12:05.324659+00:00",
+      "args": [
+        "tools/d02.py",
+        "--source-dir",
+        "data"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "condition_met": true,
+      "log_sha256": "a25b440d71edabec836937818a083946d1ece2f728ecf002023d46058ddb02ed"
+    },
+    {
+      "key": "D02-missing",
+      "started_utc": "2026-12-24T13:12:05.330145+00:00",
+      "ended_utc": "2026-12-24T13:12:05.451098+00:00",
+      "args": [
+        "tools/d02.py",
+        "--source-dir",
+        "<private-run>/no-source"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "condition_met": true,
+      "log_sha256": "ae3e8454845451c4a5c3f7aaab28501a0ecd4beba7368b4f8b107265c8d8b6df"
+    },
+    {
+      "key": "D02-financial",
+      "started_utc": "2026-12-24T13:12:05.458609+00:00",
+      "ended_utc": "2026-12-24T13:12:07.650724+00:00",
+      "args": [
+        "tools/d02.py",
+        "--check-financial-inputs"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "condition_met": true,
+      "log_sha256": "e3a1ecb63466db1d05a96a4001077c7796e886f0a1c814fde53661ce09a82d4d"
+    },
+    {
+      "key": "D02-financial-regression",
+      "started_utc": "2026-12-24T13:12:07.659458+00:00",
+      "ended_utc": "2026-12-24T13:12:09.797171+00:00",
+      "args": [
+        "tools/d02.py",
+        "--check-financial-inputs"
+      ],
+      "expected_exit": 2,
+      "exit": 2,
+      "condition_met": true,
+      "log_sha256": "370e3f42667b96b3a84d40c54f680df2d1bd71bac27e1f223dbd8dd99b6ed14c"
+    },
+    {
+      "key": "D02-regression",
+      "started_utc": "2026-12-24T13:12:09.804154+00:00",
+      "ended_utc": "2026-12-24T13:12:11.991783+00:00",
+      "args": [
+        "tools/d02.py",
+        "--prepare"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "condition_met": true,
+      "log_sha256": "bc63b312b8384d6e97a5bac4f510625ff862e06b52ededd23364b9cf900d47a9"
+    },
+    {
+      "key": "D02-sql-regression",
+      "started_utc": "2026-12-24T13:12:12.000066+00:00",
+      "ended_utc": "2026-12-24T13:12:13.139916+00:00",
+      "args": [
+        "uv",
+        "run",
+        "--locked",
+        "--script",
+        "tools/d02_sql.py"
+      ],
+      "expected_exit": 0,
+      "exit": 0,
+      "condition_met": true,
+      "log_sha256": "95d58a5d1f119327859befeac4d3503b13b7fb6d4b8894c51fb7e65d07d7af93"
+    }
+  ],
+  "D01": {
+    "state": "REVIEW",
+    "snapshot_sha256": "198c8f2110a49ae19ad5852c9b40c34fc9c3b4e62f989fc515f74be4c2d95cb0",
+    "observed_utc": "2026-12-24T10:20:06.549842+00:00",
+    "list_checked_server_date": "Thu, 24 Dec 2026 13:10:22 GMT",
+    "list_raw_sha256": "5c4f7ff4d6816a712c1b2ab1d7df4546f288358d1d774015080b12dd514b5e49",
+    "same_raw_bytes": true,
+    "verified_ids": [
+      491347874,
+      487069212,
+      486575499,
+      482083420,
+      478941344
+    ],
+    "fields": [
+      "id",
+      "tag_name",
+      "published_at",
+      "html_url",
+      "draft",
+      "prerelease"
+    ],
+    "scope": "Metadata phát hành FastAPI công khai cho báo cáo kỹ thuật."
+  },
+  "D03": {
+    "state": "REVIEW",
+    "environment": {
+      "python": "3.15.3",
+      "isolated": true,
+      "git": "git version 2.56.0.windows.2",
+      "uv": "uv 0.14.0 (5fa93ac02 2026-12-17 x86_64-pc-windows-msvc)",
+      "docker_client_server": "29.8.0/29.8.0",
+      "compose": "5.5.1",
+      "postgres_client_present": false,
+      "postgres_local_image_versions": [
+        "17"
+      ],
+      "localhost_5432_tcp": false,
+      "project_db_verified": false,
+      "ollama_client": "0.34.1",
+      "localhost_11434_tcp": false,
+      "inference_verified": false,
+      "postgres_process": false,
+      "ollama_process": false
+    },
+    "attempts": [
+      {
+        "utc": "2026-12-24T13:12:00.961765+00:00",
+        "write_read_log": "882c86474eb148a5dc795b701db15d852a39948a4c2c1bc8c2eb69e463533ddc",
+        "uid": 65534,
+        "image": "alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+        "alpine": "3.25.1",
+        "denied": true,
+        "probe_exit": 0,
+        "source_after": "198c8f2110a49ae19ad5852c9b40c34fc9c3b4e62f989fc515f74be4c2d95cb0"
+      },
+      {
+        "utc": "2026-12-24T13:12:01.739187+00:00",
+        "write_read_log": "05ebfc4335260c5796910d3842f130891bcbe6e52138768680ee1495ca31820b",
+        "uid": 65534,
+        "image": "alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
+        "alpine": "3.25.1",
+        "denied": true,
+        "probe_exit": 0,
+        "source_after": "198c8f2110a49ae19ad5852c9b40c34fc9c3b4e62f989fc515f74be4c2d95cb0"
+      }
+    ],
+    "acl": "Windows private directory, protected DACL. Docker nobody on a read-only copy."
+  },
+  "D02": {
+    "state": "BLOCKED_DATA",
+    "profile_sha256": "2e2591ed5163bc31dd4d17237c82a816b711f04d7175a243b9cafdabb7566b96",
+    "period": "2018-01",
+    "orders": 7269,
+    "status_counts": {
+      "canceled": 34,
+      "delivered": 7069,
+      "invoiced": 15,
+      "processing": 29,
+      "shipped": 74,
+      "unavailable": 48
+    },
+    "statuses_without_approved_rules": [
+      "canceled",
+      "delivered",
+      "invoiced",
+      "processing",
+      "shipped",
+      "unavailable"
+    ],
+    "multi_item_orders": 709,
+    "equal": 7162,
+    "unequal": 58,
+    "missing_items": 49,
+    "independent_report_supplied": false,
+    "financial_import_allowed": false
+  },
+  "ended_utc": "2026-12-24T13:12:13.146143+00:00"
+}

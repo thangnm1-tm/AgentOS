@@ -4,6 +4,12 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-24 · D01, D03, D02 · Kết quả kiểm trên d8250c2
+
+Chạy `uv run --isolated --python 3.15.3 python -X utf8 -B tools/phase0.py` trên [d8250c2](https://github.com/thangnm1-tm/AgentOS/commit/d8250c2726e475a9f6c70049cdea2a1a431ca4b9). [Hồ sơ G0-20261224T131151925203Z](verification/phase0.json) có 13 lượt gọi công cụ đúng điều kiện, gồm cả các lệnh phải từ chối, và hai lượt kiểm đọc/ghi cô lập. Trình tổng hợp trả 2 vì chưa đủ điều kiện nghiệm thu. Docker Desktop đã trở lại trạng thái dừng. Xem [phạm vi và cách tái kiểm](docs/PHASE0.md).
+
+Đã đối chiếu hash 13 log cục bộ và 5 tệp công cụ với bản mã được kiểm. Excel tính lại 8 trang, đối chiếu đúng 3 mã bước và tham chiếu lần chạy. Hai việc đã làm chờ rà, một việc chặn do thiếu V, chưa duyệt việc nào. Kiểm hồi quy trên bản sao không lưu xác nhận số ca chặn đổi 8 → 9 → 8. Chưa chạy ca sản phẩm nào trong bộ 60. Cần người rà độc lập cho D01 và D03, chủ nguồn cho D02. Mốc sao lưu `backup/phase0-20261224`, mốc lùi trước giai đoạn `1e72c5c`.
+
 ## 2026-12-24 · D01, D03, D02 · Bộ kiểm tra giai đoạn 0
 
 Mốc trước thay đổi là `1e72c5c`. Thêm `tools/phase0.py` để lập hồ sơ riêng theo UTC ngoài Git, kiểm nguồn, quyền và lặp lại phép thử. Bổ sung `tools/d02.py --check-financial-inputs` để phát hiện điều kiện còn thiếu trên kỳ thực.

@@ -6,6 +6,8 @@ AgentOS hỗ trợ người làm kỹ thuật và người đối soát kiểm t
 
 **[D02 · Kiểm tra nguồn Olist](docs/D02.md)** — Có 7.269 đơn tháng 01/2018 cho kiểm thử kỹ thuật phi thương mại. Sáu ca đã có mẫu đầu vào, tám ca vẫn thiếu dữ liệu và chưa có ca nào được nghiệm thu. D02 còn thiếu đối chứng và xác nhận nghiệp vụ. Xem từng lý do tại cột N của trang **Ca kiểm thử**.
 
+**[Giai đoạn 0 · Kết quả và cách chạy lại](docs/PHASE0.md)** — D01 và D03 đã kiểm kỹ thuật, chờ rà độc lập. D02 chưa đủ hồ sơ tài chính. [Biên bản kiểm tra](verification/phase0.json) ghi mã phiên bản, thời gian UTC và hash. Chưa chuyển sang W1.1.
+
 ## Hai luồng sử dụng
 
 - **Báo cáo kỹ thuật.** Tra một bản phát hành FastAPI từ dữ liệu công khai, trả lại tag, ngày công bố và URL có thể mở đối chiếu. Khi gửi lặp hoặc khởi động lại, kiểm cùng mã lượt và đúng nguồn. Sau đó thêm tìm kiếm tiếng Việt và mô hình cục bộ để trả lời có trích dẫn. Bước tra cứu trực tiếp chưa đo chất lượng AI.
