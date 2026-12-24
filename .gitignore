@@ -1,0 +1,28 @@
+# AgentOS • local data and run evidence
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+private/
+evidence/
+artifacts/
+data/*
+!data/public/
+data/public/*
+!data/public/fastapi-releases.json
+*.log
+*.dump
+*.sqlite*
+# Historical, illustrative data excluded from current project
+pilot/data/
+pilot/examples/
+pilot/answers.json
+pilot/test_reconcile.py
+AgentOS-Eval-Pack.json
+AgentOS-2.0.zip
+outputs/
+output/pdf/AgentOS-Master-Plan.pdf

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.md text eol=lf whitespace=-blank-at-eol
+*.pdf binary
+*.xlsx binary
+*.png binary
+*.zip binary
