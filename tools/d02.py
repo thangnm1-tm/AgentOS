@@ -169,9 +169,31 @@ def measure(data):
     }
 
 
+def reconciliation_gaps(profile, *, approved_statuses, multi_item_rule, independent_report):
+    """Check the observed input against the rules and report supplied by the owner."""
+    multi = profile["files"]["olist_order_items_dataset.csv"]["multi_row_orders"]
+    missing = set(profile["statuses"]) - set(approved_statuses)
+    reasons = []
+    if missing:
+        reasons.append(f"unmapped_statuses={len(missing)}")
+    if multi and not multi_item_rule:
+        reasons.append(f"multi_item_orders_without_rule={multi}")
+    if not profile["currency_confirmation"]:
+        reasons.append("currency_unconfirmed")
+    # A same-source SQL cross-check must never unlock financial processing.
+    if not independent_report:
+        reasons.append("independent_report_missing")
+    return reasons
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--source-dir", type=Path, default=DEFAULT)
+    p.add_argument(
+        "--check-financial-inputs",
+        action="store_true",
+        help="Kiểm điều kiện nhập tài chính của bản Olist hiện tại. Không ghi dữ liệu.",
+    )
     p.add_argument("--fetch", action="store_true", help="Tải nếu thiếu. Từ chối bản khác SHA đã khóa.")
     p.add_argument("--prepare", action="store_true", help="Xuất bản chiếu phi tài chính riêng ngoài Git.")
     args = p.parse_args()
@@ -187,6 +209,13 @@ def main():
         expected["local_sha256"] == {name: sha256(buf).hexdigest() for name, buf in local.items()},
         "Sai bản chiếu",
     )
+    if args.check_financial_inputs:
+        # Only the public Olist export is available for this period.
+        gaps = reconciliation_gaps(
+            result, approved_statuses=(), multi_item_rule=None, independent_report=None
+        )
+        check(not gaps, "RECONCILIATION_BLOCKED " + " ".join(gaps))
+        return
     if args.prepare:
         for name, buf in local.items():
             check((folder / name).resolve().parent == folder, "Đường dẫn ra ngoài vùng đã chọn")

@@ -4,6 +4,14 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-24 · D01, D03, D02 · Bộ kiểm tra giai đoạn 0
+
+Mốc trước thay đổi là `1e72c5c`. Thêm `tools/phase0.py` để lập hồ sơ riêng theo UTC ngoài Git, kiểm nguồn, quyền và lặp lại phép thử. Bổ sung `tools/d02.py --check-financial-inputs` để phát hiện điều kiện còn thiếu trên kỳ thực.
+
+- GitHub từng trả HTTP 403 vì hết hạn mức. Sau khi hạn mức được làm mới, đã so lại 5 ID và danh sách. Thử ghi đè bị từ chối và hash không đổi.
+- Phép kiểm ACL đầu tiên dừng vì chưa nhận diện OWNER RIGHTS trên Windows. Đã kiểm tra chủ sở hữu trước khi chấp nhận quyền này. Lần thử kế tiếp xác nhận tài khoản nobody đọc được bản sao, bị từ chối mở ghi và digest giữ nguyên.
+- Python và DuckDB đối chiếu 7.269 đơn. Kiểm đầu vào tài chính thoát 2 vì 6 trạng thái thiếu quy tắc, 709 đơn nhiều dòng, thiếu xác nhận tiền tệ và V. Ruff và mypy kiểm hai tệp đã sửa. Cần chạy lại trên commit cố định và chờ rà độc lập.
+
 ## 2026-12-24 · DOC · Dựng khung thư mục
 
 Đã tạo khung `backend/`, `frontend/`, `tests/`, `skills/` và `evals/` theo kế hoạch. Đã đối chiếu danh sách trong Git và kiểm tra cả 25 tệp mới đều có kích thước 0 byte. Chưa triển khai chức năng, cài phụ thuộc hay chạy thử sản phẩm. Giữ nguyên tiến độ W1.1. Mốc trước thay đổi là `e94a72a`.
