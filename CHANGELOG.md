@@ -4,6 +4,12 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-25 · W5.1 · Ghi đúng trạng thái khi thiếu model Ollama
+
+- Sửa W51-01. Runner ghi `BLOCKED_ENV` với lý do thiếu manifest hoặc thiếu blob và mã thoát 2. Chặn ở bước kiểm đầu vào trước khi mở Ollama.
+- Chạy `tools/releases.py online` và `tools/w5_1_ollama.py` với cùng câu hỏi FastAPI 0.168.4. Hai kho thử thiếu tệp đều ghi chặn đúng. Với model gốc, 3/3 lượt khớp nguồn và đường mất kết nối phục hồi đúng. Mã lượt W51-FIX-20261225T081651Z, đối chiếu 18 hash.
+- [Báo cáo W5.1](docs/W5.1.md) và Excel ghi kết quả kiểm kỹ thuật ở REVIEW. Phạm vi sửa thuộc W5.1. Điểm lùi `fc8c758`.
+
 ## 2026-12-25 · W5.1 · Kiểm model cục bộ và mất kết nối
 
 - Ollama 0.34.1 chạy `llama3.2:1b` trên loopback. Câu hỏi thật do người dùng chọn về FastAPI 0.168.4 trả đúng tag, thời điểm và URL ở lần nguội, lần giữ model và sau khởi động lại.

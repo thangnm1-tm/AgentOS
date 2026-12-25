@@ -10,8 +10,10 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import time
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,16 @@ SCHEMA = {
     "additionalProperties": False,
 }
 MAX_BODY = 2_000_000
+BLOCKED_ENV_EXIT = 2
+
+
+class ModelFilesMissing(RuntimeError):
+    """The configured Ollama store lacks a file needed by the selected model."""
+
+    def __init__(self, reason_code: str, relative_file: Path):
+        super().__init__(f"Missing Ollama model file: {relative_file.as_posix()}")
+        self.reason_code = reason_code
+        self.relative_file = relative_file
 
 
 def save(path: Path, value: Any) -> None:
@@ -189,6 +201,29 @@ def measure(port: int, request: dict, expected: dict, evidence: Path, label: str
     }
 
 
+def verify_model_files(models: Path) -> tuple[str, int, int]:
+    relative_manifest = Path("manifests/registry.ollama.ai/library/llama3.2/1b")
+    try:
+        manifest_bytes = (models / relative_manifest).read_bytes()
+    except FileNotFoundError as exc:
+        raise ModelFilesMissing("MODEL_MANIFEST_MISSING", relative_manifest) from exc
+
+    manifest = json.loads(manifest_bytes)
+    blobs = [manifest["config"], *manifest["layers"]]
+    for blob in blobs:
+        algorithm, digest = blob["digest"].split(":")
+        if algorithm != "sha256" or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("Invalid Ollama blob digest")
+        relative_blob = Path("blobs") / f"{algorithm}-{digest}"
+        file = models / relative_blob
+        try:
+            if file.stat().st_size != blob["size"] or sha_file(file) != digest:
+                raise ValueError("Ollama blob failed integrity check")
+        except FileNotFoundError as exc:
+            raise ModelFilesMissing("MODEL_BLOB_MISSING", relative_blob) from exc
+    return sha256(manifest_bytes).hexdigest(), len(blobs), sum(blob["size"] for blob in blobs)
+
+
 def run(args: argparse.Namespace, evidence: Path) -> dict:
     ollama = shutil.which("ollama")
     if ollama is None:
@@ -202,6 +237,7 @@ def run(args: argparse.Namespace, evidence: Path) -> dict:
         raise ValueError("Locked FastAPI snapshot hash mismatch")
     verify(source)
     chosen = next(row for row in source["rows"] if row["tag_name"] == args.tag)
+    manifest_hash, blob_count, model_bytes = verify_model_files(args.models)
     record_url = f"{BASE}/{chosen['id']}"
     live, live_sha, server_date = read(record_url)
     if select(live) != chosen:
@@ -224,16 +260,6 @@ def run(args: argparse.Namespace, evidence: Path) -> dict:
         },
     )
     shutil.copyfile(SNAP, evidence / SNAP.name)
-
-    manifest = args.models / "manifests/registry.ollama.ai/library/llama3.2/1b"
-    manifest_hash = sha_file(manifest)
-    manifest_data = json.loads(manifest.read_bytes())
-    blobs = [manifest_data["config"], *manifest_data["layers"]]
-    for blob in blobs:
-        algorithm, digest = blob["digest"].split(":")
-        file = args.models / "blobs" / f"{algorithm}-{digest}"
-        if algorithm != "sha256" or file.stat().st_size != blob["size"] or sha_file(file) != digest:
-            raise ValueError("Ollama blob failed integrity check")
 
     host = f"{HOST}:{args.port}"
     env = {
@@ -268,8 +294,8 @@ def run(args: argparse.Namespace, evidence: Path) -> dict:
     out: dict[str, Any] = {
         "model": MODEL,
         "model_manifest_sha256": manifest_hash,
-        "verified_blobs": len(blobs),
-        "model_bytes": sum(blob["size"] for blob in blobs),
+        "verified_blobs": blob_count,
+        "model_bytes": model_bytes,
         "options": OPTIONS,
         "endpoint": f"http://{host}",
         "cloud_disabled": True,
@@ -360,8 +386,30 @@ def main() -> int:
     evidence.mkdir(parents=True, exist_ok=True, mode=0o700)
     if {path.name for path in evidence.iterdir()} - {args.question_file.name}:
         parser.error("Use a new folder containing only the user question")
+    started_at = datetime.now(UTC).isoformat()
     try:
         result = run(args, evidence)
+    except ModelFilesMissing as exc:
+        cause = exc.__cause__
+        result = {
+            "status": "BLOCKED_ENV",
+            "checks_ok": False,
+            "exit_code": BLOCKED_ENV_EXIT,
+            "phase": "model_preflight",
+            "reason_code": exc.reason_code,
+            "model": MODEL,
+            "missing_file": exc.relative_file.as_posix(),
+            "error_type": type(cause).__name__,
+            "errno": getattr(cause, "errno", None),
+            "detail": str(exc),
+            "runs": {},
+            "script_sha256": sha_file(Path(__file__)),
+            "started_utc": started_at,
+            "finished_utc": datetime.now(UTC).isoformat(),
+        }
+        save(evidence / "summary.json", result)
+        print(f"BLOCKED_ENV [{exc.reason_code}] {exc}", file=sys.stderr)
+        return BLOCKED_ENV_EXIT
     except Exception as exc:
         save(
             evidence / "error.json",
