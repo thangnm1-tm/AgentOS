@@ -4,6 +4,13 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-25 · W5.1 · Kiểm model cục bộ và mất kết nối
+
+- Ollama 0.34.1 chạy `llama3.2:1b` trên loopback. Câu hỏi thật do người dùng chọn về FastAPI 0.168.4 trả đúng tag, thời điểm và URL ở lần nguội, lần giữ model và sau khởi động lại.
+- Dừng tiến trình riêng làm request gặp lỗi kết nối 10061, ghi `MODEL_UNAVAILABLE`. Khởi động lại đưa luồng kiểm về trạng thái hoạt động. Hồ sơ W51-20261225T075541Z giữ số đo và hash ngoài Git.
+- Chạy `python -X utf8 -B tools/releases.py online` và `python -X utf8 -B tools/w5_1_ollama.py --tag 0.168.4 --question-file <tệp-riêng> --evidence <thư-mục-riêng>`. Cả 4 phép kiểm kỹ thuật qua. Excel giữ REVIEW và chờ rà độc lập. Xem [báo cáo W5.1](docs/W5.1.md).
+- Điểm lùi `bac690a`. Sau rà, bước kế tiếp theo plan là W5.2 khi W3.2 đủ điều kiện.
+
 ## 2026-12-25 · W3.1, W3.2 · Dọn tệp đúng phạm vi giao dịch
 
 - G123-13 và G123-14. Sửa việc rollback savepoint xóa tệp của giao dịch cha và việc đóng session bỏ lại tệp. Savepoint commit chuyển trách nhiệm giữ tệp cho giao dịch cha.
