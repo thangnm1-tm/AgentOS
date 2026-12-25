@@ -26,3 +26,7 @@ backend/tests/integration/test_w3_2_tools_policy.py::test_real_denied_call[A10]
 backend/tests/integration/test_w3_2_tools_policy.py::test_spillover_failure_is_audited
 backend/tests/integration/test_w3_2_tools_policy.py::test_artifact_rollback_removes_spillover
 tests/e2e/test_w1_4_cli.py::test_w1_4_cli_e2e_and_disconnect_reconnect
+backend/tests/integration/test_w3_1_artifacts.py::test_artifact_transaction_lifecycle[sibling-rollback]
+backend/tests/integration/test_w3_1_artifacts.py::test_artifact_transaction_lifecycle[nested-release]
+backend/tests/integration/test_w3_1_artifacts.py::test_artifact_transaction_lifecycle[parent-rollback]
+backend/tests/integration/test_w3_1_artifacts.py::test_artifact_transaction_lifecycle[session-close]

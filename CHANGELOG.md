@@ -4,6 +4,12 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-25 · W3.1, W3.2 · Dọn tệp đúng phạm vi giao dịch
+
+- G123-13 và G123-14. Sửa việc rollback savepoint xóa tệp của giao dịch cha và việc đóng session bỏ lại tệp. Savepoint commit chuyển trách nhiệm giữ tệp cho giao dịch cha.
+- Chạy trên PostgreSQL 17.11 trong Docker bằng `python -X utf8 -B tools/w3_pipeline.py --pg-port 56311 --api-port 56312`. Bốn ca so trạng thái PostgreSQL, tệp và SHA-256 đều lỗi trên bản trước sửa và qua trên bản sửa. Hồi quy W31-20261225T063621Z thu đủ 32 test, 29 qua, 0 lỗi và 3 BLOCKED_DATA. Mã thoát 1 do thiếu nguồn cho R02, T08, A10.
+- Xem phép đo trước và sau trong [hồ sơ GĐ1–3](docs/GD1-3.md). Excel ghi hai lỗi đã sửa và chờ rà độc lập. Điểm lùi mã 335dafa, không có migration mới.
+
 ## 2026-12-25 · DOC · Kiểm lại GĐ1–3 tại b8a0870 và đồng bộ Excel
 
 - **G123-20261224T170501Z** trên clone sạch bằng `python -X utf8 -B tools/w3_pipeline.py --pg-port 56191 --api-port 56192`. Thu đủ 28 test, 25 qua, 0 thất bại, 0 lỗi và 3 BLOCKED_DATA. Mã thoát 1 đúng điều kiện chặn. R02, T08, A10 chưa có nguồn nguyên bản được phép. Nguồn I cần người có thẩm quyền xác nhận.

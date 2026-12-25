@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterator
+from contextlib import nullcontext
 from pathlib import Path
 from uuid import UUID
 
@@ -342,3 +343,120 @@ def test_t07_oversized_real_file_rejected_without_leftovers(
             identity_ids=[op_a["identity_id"]],
             storage_dir=artifact_storage_dir,
         )
+
+
+@pytest.mark.parametrize(
+    "outcome", ["sibling-rollback", "nested-release", "parent-rollback", "session-close"]
+)
+def test_artifact_transaction_lifecycle(db_admin_engine, principals, artifact_storage_dir, outcome):
+    import asyncio
+
+    from tests.conftest import REPO_ROOT, load_locked_snapshot
+    from tests.runtime import record
+
+    from app.core.artifact_service import store_artifact_bytes, store_artifact_stream
+
+    operator = principals["operator_a"]
+    workspace = UUID(operator["workspace_id"])
+    actor = UUID(operator["identity_id"])
+    snapshot = get_snapshot_path()
+    expected_snapshot_sha = load_locked_snapshot()[1]
+    document = REPO_ROOT / "docs" / "D02.md"
+    sources = [snapshot, document]
+    digests = [hashlib.sha256(source.read_bytes()).hexdigest() for source in sources]
+    assert digests[0] == expected_snapshot_sha
+    expected = [outcome != "session-close", outcome == "nested-release"]
+    artifact_ids = []
+    engine = create_engine(get_app_url())
+
+    async def snapshot_chunks():
+        with snapshot.open("rb") as handle:
+            while chunk := handle.read(4096):
+                yield chunk
+
+    try:
+        with Session(engine) as db:
+            root = db.begin()
+            upload = asyncio.run(
+                store_artifact_stream(
+                    db,
+                    identity_id=actor,
+                    workspace_id=workspace,
+                    filename=snapshot.name,
+                    content_type="application/json",
+                    chunks=snapshot_chunks(),
+                    storage_dir=artifact_storage_dir,
+                )
+            )
+            artifact_ids.append(UUID(upload["id"]))
+            parent = db.begin_nested()
+            child = nullcontext() if outcome == "sibling-rollback" else db.begin_nested()
+            with child:
+                spill = store_artifact_bytes(
+                    db,
+                    identity_id=actor,
+                    workspace_id=workspace,
+                    filename=document.name,
+                    content_type="text/markdown",
+                    data=document.read_bytes(),
+                    storage_dir=artifact_storage_dir,
+                )
+            artifact_ids.append(spill.id)
+
+            files = [artifact_storage_dir / str(workspace) / f"{id_}.blob" for id_ in artifact_ids]
+            assert [file.read_bytes() for file in files] == [source.read_bytes() for source in sources]
+            if outcome == "session-close":
+                db.close()
+            else:
+                if outcome == "nested-release":
+                    parent.commit()
+                    db.begin_nested().rollback()
+                else:
+                    # Discard the spillover through its savepoint or through its parent.
+                    parent.rollback()
+                root.commit()
+
+        with db_admin_engine.connect() as conn:
+            rows = dict(
+                conn.execute(
+                    select(Artifact.id, Artifact.sha256).where(
+                        Artifact.workspace_id == workspace,
+                        Artifact.id.in_(artifact_ids),
+                    )
+                )
+                .tuples()
+                .all()
+            )
+        present = [file.exists() for file in files]
+        file_hashes = [
+            hashlib.sha256(file.read_bytes()).hexdigest() if exists else None
+            for file, exists in zip(files, present, strict=True)
+        ]
+        record(
+            "W3.1",
+            outcome=outcome,
+            postgres_rows=len(rows),
+            files_present=present,
+            database_matches_source=[
+                rows.get(id_) == digest for id_, digest in zip(artifact_ids, digests, strict=True)
+            ],
+            source_sha256=digests,
+            file_sha256=file_hashes,
+        )
+        assert present == expected
+        assert rows == {
+            id_: digest for id_, digest, keep in zip(artifact_ids, digests, expected, strict=True) if keep
+        }
+        assert file_hashes == [
+            digest if keep else None for digest, keep in zip(digests, expected, strict=True)
+        ]
+        assert not list(artifact_storage_dir.rglob("*.part"))
+    finally:
+        cleanup_sessions_and_tokens(
+            db_admin_engine,
+            artifact_ids=artifact_ids,
+            storage_dir=artifact_storage_dir,
+        )
+        for id_ in artifact_ids:
+            (artifact_storage_dir / str(workspace) / f"{id_}.blob").unlink(missing_ok=True)
+        engine.dispose()

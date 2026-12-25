@@ -15,7 +15,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import event, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, SessionTransaction
 
 from app.config import get_settings
 from app.core.errors import (
@@ -206,34 +206,39 @@ def _place_artifact_file_from_bytes(
 
 
 def _register_rollback_cleanup(db: Session, placed_path: Path) -> None:
-    """Remove a placed blob if an enclosing outer DB transaction rolls back."""
-    pending_key = "_artifact_pending_rollback_cleanup"
-    registered_key = "_artifact_cleanup_listeners_registered"
+    """Keep each blob tied to the transaction that owns its metadata."""
+    pending_key = "_artifact_cleanup_by_transaction"
+    transaction = db.get_nested_transaction() or db.get_transaction()
+    assert transaction is not None
 
-    pending: list[Path] = db.info.setdefault(pending_key, [])
-    pending.append(placed_path)
+    if pending_key not in db.info:
+        pending: dict[SessionTransaction, list[Path]] = {}
+        committed: set[SessionTransaction] = set()
+        db.info[pending_key] = pending
 
-    if db.info.get(registered_key):
-        return
+        def on_commit(session: Session) -> None:
+            current = session.get_nested_transaction() or session.get_transaction()
+            if current is not None and current in pending:
+                committed.add(current)
 
-    def _on_rollback(session: Session) -> None:
-        paths: list[Path] = session.info.get(pending_key, [])
-        if not paths:
-            return
-        to_unlink = list(paths)
-        paths.clear()
-        for path in to_unlink:
-            _unlink_quietly(path)
+        def on_transaction_end(_session: Session, finished: SessionTransaction) -> None:
+            paths = pending.pop(finished, None)
+            if paths is None:
+                return
+            if finished in committed:
+                committed.remove(finished)
+                # Releasing a savepoint transfers ownership to its parent.
+                if finished.parent is not None:
+                    pending.setdefault(finished.parent, []).extend(paths)
+                return
+            # Explicit rollback and Session.close() both end uncommitted transactions.
+            for path in paths:
+                _unlink_quietly(path)
 
-    def _on_commit(session: Session) -> None:
-        if session.in_nested_transaction():
-            return
-        paths: list[Path] = session.info.get(pending_key, [])
-        paths.clear()
+        event.listen(db, "after_commit", on_commit)
+        event.listen(db, "after_transaction_end", on_transaction_end)
 
-    event.listen(db, "after_rollback", _on_rollback)
-    event.listen(db, "after_commit", _on_commit)
-    db.info[registered_key] = True
+    db.info[pending_key].setdefault(transaction, []).append(placed_path)
 
 
 async def store_artifact_stream(
