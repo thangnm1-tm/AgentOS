@@ -4,6 +4,12 @@
 
 Mỗi lần làm ghi ngày, mã việc, thay đổi, phép kiểm đã chạy và kết quả, phần còn thiếu, mốc lùi và hành động tiếp. Đối chiếu SHA của lần đẩy bằng lịch sử Git. Chỉ ghi tham chiếu được phép công khai. Tách bằng chứng nội bộ khỏi nhật ký này.
 
+## 2026-12-25 · W5.1 · Ghi trạng thái khi thiếu Ollama hoặc cổng bận
+
+- Sửa W51-02 và W51-03. Thiếu lệnh ghi `OLLAMA_CLI_MISSING`. Cổng bận ghi `PORT_IN_USE`. Hai nhánh đều ghi `BLOCKED_ENV` với mã thoát 2. Hồi quy hai ca thiếu tệp model vẫn đạt điều kiện.
+- Chạy `python -X utf8 -B tools/releases.py online` và runner `tools/w5_1_ollama.py --tag 0.168.4` với câu hỏi thật, thư mục chứng cứ riêng và cổng loopback. Đối chiếu 3/3 lượt Ollama và kiểm phục hồi sau mất kết nối. Điểm lùi `aa93b89`.
+- [Báo cáo W5.1](docs/W5.1.md) và Excel ghi kết quả REVIEW từ hồ sơ W51-ENV-20261225T083846Z. Phạm vi sửa là W5.1, chờ rà độc lập.
+
 ## 2026-12-25 · W5.1 · Ghi đúng trạng thái khi thiếu model Ollama
 
 - Sửa W51-01. Runner ghi `BLOCKED_ENV` với lý do thiếu manifest hoặc thiếu blob và mã thoát 2. Chặn ở bước kiểm đầu vào trước khi mở Ollama.

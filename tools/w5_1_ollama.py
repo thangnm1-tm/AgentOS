@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import http.client
 import ipaddress
 import json
@@ -34,13 +35,31 @@ MAX_BODY = 2_000_000
 BLOCKED_ENV_EXIT = 2
 
 
-class ModelFilesMissing(RuntimeError):
-    """The configured Ollama store lacks a file needed by the selected model."""
+class EnvironmentBlocked(RuntimeError):
+    """A known runtime prerequisite is unavailable."""
 
-    def __init__(self, reason_code: str, relative_file: Path):
-        super().__init__(f"Missing Ollama model file: {relative_file.as_posix()}")
+    def __init__(self, reason_code: str, phase: str, detail: str, **context: Any):
+        super().__init__(detail)
         self.reason_code = reason_code
-        self.relative_file = relative_file
+        self.phase = phase
+        self.context = context
+
+
+def require_port_available(port: int) -> None:
+    with socket.socket() as probe:
+        if os.name == "nt":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            probe.bind((HOST, port))
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE and getattr(exc, "winerror", None) != 10048:
+                raise
+            raise EnvironmentBlocked(
+                "PORT_IN_USE",
+                "port_preflight",
+                f"Ollama test port {HOST}:{port} is already in use",
+                port=port,
+            ) from exc
 
 
 def save(path: Path, value: Any) -> None:
@@ -78,15 +97,21 @@ def local_json(port: int, path: str, data: dict | None = None, *, timeout: float
         client.close()
 
 
-def start_server(ollama: str, env: dict[str, str], folder: Path, label: str):
+def start_server(ollama: str, env: dict[str, str], folder: Path, label: str, port: int):
+    require_port_available(port)
     with (folder / (label + "-ollama.log")).open("xb") as log:
-        return subprocess.Popen(
-            [ollama, "serve"],
-            env=env,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-        )
+        try:
+            return subprocess.Popen(
+                [ollama, "serve"],
+                env=env,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+        except FileNotFoundError as exc:
+            raise EnvironmentBlocked(
+                "OLLAMA_CLI_MISSING", "ollama_preflight", "Ollama executable is missing"
+            ) from exc
 
 
 def stop_server(process: subprocess.Popen) -> int:
@@ -108,9 +133,14 @@ def wait_ready(process: subprocess.Popen, port: int) -> dict:
     deadline = time.monotonic() + 25
     while process.poll() is None and time.monotonic() < deadline:
         try:
-            return local_json(port, "/api/version", timeout=1)[0]
+            version = local_json(port, "/api/version", timeout=1)[0]
+            if process.poll() is None:
+                return version
         except OSError:
             time.sleep(0.25)
+    if process.poll() is not None:
+        # A different listener can take the port between the preflight bind and launch.
+        require_port_available(port)
     raise RuntimeError("Isolated Ollama did not become ready")
 
 
@@ -206,7 +236,12 @@ def verify_model_files(models: Path) -> tuple[str, int, int]:
     try:
         manifest_bytes = (models / relative_manifest).read_bytes()
     except FileNotFoundError as exc:
-        raise ModelFilesMissing("MODEL_MANIFEST_MISSING", relative_manifest) from exc
+        raise EnvironmentBlocked(
+            "MODEL_MANIFEST_MISSING",
+            "model_preflight",
+            f"Missing Ollama model file: {relative_manifest.as_posix()}",
+            missing_file=relative_manifest.as_posix(),
+        ) from exc
 
     manifest = json.loads(manifest_bytes)
     blobs = [manifest["config"], *manifest["layers"]]
@@ -220,14 +255,21 @@ def verify_model_files(models: Path) -> tuple[str, int, int]:
             if file.stat().st_size != blob["size"] or sha_file(file) != digest:
                 raise ValueError("Ollama blob failed integrity check")
         except FileNotFoundError as exc:
-            raise ModelFilesMissing("MODEL_BLOB_MISSING", relative_blob) from exc
+            raise EnvironmentBlocked(
+                "MODEL_BLOB_MISSING",
+                "model_preflight",
+                f"Missing Ollama model file: {relative_blob.as_posix()}",
+                missing_file=relative_blob.as_posix(),
+            ) from exc
     return sha256(manifest_bytes).hexdigest(), len(blobs), sum(blob["size"] for blob in blobs)
 
 
 def run(args: argparse.Namespace, evidence: Path) -> dict:
     ollama = shutil.which("ollama")
     if ollama is None:
-        raise RuntimeError("Ollama executable absent")
+        raise EnvironmentBlocked(
+            "OLLAMA_CLI_MISSING", "ollama_preflight", "Ollama executable absent from PATH"
+        )
     if not args.question_file.resolve().is_relative_to(evidence):
         raise ValueError("Copy the real user question into this private run directory")
     question = args.question_file.read_text(encoding="utf-8").strip()
@@ -237,6 +279,7 @@ def run(args: argparse.Namespace, evidence: Path) -> dict:
         raise ValueError("Locked FastAPI snapshot hash mismatch")
     verify(source)
     chosen = next(row for row in source["rows"] if row["tag_name"] == args.tag)
+    require_port_available(args.port)
     manifest_hash, blob_count, model_bytes = verify_model_files(args.models)
     record_url = f"{BASE}/{chosen['id']}"
     live, live_sha, server_date = read(record_url)
@@ -271,8 +314,6 @@ def run(args: argparse.Namespace, evidence: Path) -> dict:
         "OLLAMA_NUM_PARALLEL": "1",
         "OLLAMA_MAX_LOADED_MODELS": "1",
     }
-    with socket.socket() as probe:
-        probe.bind((HOST, args.port))
 
     prompt = (
         "Dùng đúng các bản ghi FastAPI từ nguồn GitHub đã xác minh dưới đây. "
@@ -312,7 +353,7 @@ def run(args: argparse.Namespace, evidence: Path) -> dict:
         out["original_service"] = local_json(11434, "/api/version", timeout=2)[0]
     except OSError as exc:
         out["original_service"] = {"status": "unavailable", "reason": type(exc).__name__}
-    process = start_server(ollama, env, evidence, "initial")
+    process = start_server(ollama, env, evidence, "initial", args.port)
     try:
         out["server"] = wait_ready(process, args.port)
         model = next(
@@ -331,7 +372,7 @@ def run(args: argparse.Namespace, evidence: Path) -> dict:
     finally:
         out["first_server_exit"] = stop_server(process)
     out["outage"] = unavailable(args.port, request)
-    process = start_server(ollama, env, evidence, "recovery")
+    process = start_server(ollama, env, evidence, "recovery", args.port)
     try:
         if wait_ready(process, args.port) != out["server"]:
             raise ValueError("Ollama version changed during recovery")
@@ -389,18 +430,19 @@ def main() -> int:
     started_at = datetime.now(UTC).isoformat()
     try:
         result = run(args, evidence)
-    except ModelFilesMissing as exc:
+    except EnvironmentBlocked as exc:
         cause = exc.__cause__
         result = {
             "status": "BLOCKED_ENV",
             "checks_ok": False,
             "exit_code": BLOCKED_ENV_EXIT,
-            "phase": "model_preflight",
+            "phase": exc.phase,
             "reason_code": exc.reason_code,
             "model": MODEL,
-            "missing_file": exc.relative_file.as_posix(),
-            "error_type": type(cause).__name__,
+            **exc.context,
+            "error_type": type(cause).__name__ if cause is not None else type(exc).__name__,
             "errno": getattr(cause, "errno", None),
+            "winerror": getattr(cause, "winerror", None),
             "detail": str(exc),
             "runs": {},
             "script_sha256": sha_file(Path(__file__)),
